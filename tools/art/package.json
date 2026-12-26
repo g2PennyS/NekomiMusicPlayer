@@ -1,0 +1,6 @@
+{
+  "name": "nekomi-artwork",
+  "private": true,
+  "scripts": { "build": "node generate.cjs" },
+  "dependencies": { "gifenc": "1.0.3", "sharp": "0.34.5" }
+}

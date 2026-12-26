@@ -1,0 +1,7 @@
+JIZURA — Copyright (c) 2026 hakoniwa, MIT.
+Source: https://github.com/852wa/JIZURA
+Vendored: src/01_util.js, src/05_anim.js, src/07_decor.js (2026-10-30).
+Adaptation: isolated ES module namespace instead of window.J; imports/exports added.
+NekomiMusicPlayer uses deterministic randomness, easing, shapes and brackets.
+Upstream entrance recipes remain vendored; the current renderer uses a gentle fade and glide.
+The MIT license is distributed alongside these modules as LICENSE.

@@ -1,0 +1,106 @@
+{
+  "name": "nekomimusicplayer",
+  "version": "0.1.0",
+  "description": "NekomiMusicPlayer · Windows 本地音乐播放器",
+  "main": "electron-main.js",
+  "author": "neko",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --x64 --publish never",
+    "check": "node tools/verify-public.mjs",
+    "check:lyric-motion": "node tools/dev/verify-lyric-motion.mjs",
+    "check:lyric-layout": "node tools/dev/verify-lyric-layout.mjs",
+    "check:playback": "node tools/dev/verify-playback-extras.mjs",
+    "check:listening": "node tools/dev/check-listening.mjs",
+    "check:atlas": "node tools/dev/check-atlas.mjs",
+    "check:package": "node tools/dev/pkg-spot.mjs && node tools/dev/verify-pet-bin.mjs dist",
+    "icons:app": "node tools/art/generate.cjs --icons",
+    "check:smart-lyrics": "node tools/dev/verify-smart-lyrics.cjs",
+    "verify": "node tools/verify-public.mjs",
+    "check:profile": "node tools/dev/verify-profile.cjs",
+    "check:upgrade": "node tools/dev/verify-upgrade.cjs",
+    "setup:runtime": "node node_modules/electron/install.js",
+    "release": "node tools/release.mjs",
+    "source": "node tools/release.mjs --source"
+  },
+  "devDependencies": {
+    "@electron/asar": "3.4.1",
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0",
+    "fflate": "0.8.4"
+  },
+  "build": {
+    "appId": "com.neko.nekomimusicplayer",
+    "productName": "NekomiMusicPlayer",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "index.html",
+      "theme-studio.html",
+      "mini.html",
+      "splash.html",
+      "pet.html",
+      "pet-chat.html",
+      "css/**/*",
+      "js/**/*",
+      "assets/**/*",
+      "boot-trace.js",
+      "cache-migrate.js",
+      "charset.js",
+      "electron-main.js",
+      "launcher-bridge.js",
+      "llm-agent.js",
+      "metadata-net.js",
+      "lyric-provider.js",
+      "preload.js",
+      "preload-studio.js",
+      "sys-icons.js",
+      "!**/*.map",
+      "!**/*.md",
+      "!**/testdata/**",
+      "pet-window-lifecycle.js",
+      "pet-care.js",
+      "profile-path.js",
+      "!assets/anplayer.*",
+      "!assets/pet-original/**",
+      "!assets/pet-source/**"
+    ],
+    "extraFiles": [
+      {
+        "from": ".",
+        "to": ".",
+        "filter": [
+          "win-border.ps1",
+          "启动器/config.json",
+          "启动器/folders.txt",
+          "启动器/playlist.m3u",
+          "README.txt",
+          "LICENSE",
+          "THIRD_PARTY_NOTICES.md"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/nekomi.ico",
+      "signExecutable": false
+    },
+    "portable": {
+      "artifactName": "NekomiMusicPlayer-${version}.exe"
+    }
+  },
+  "productName": "NekomiMusicPlayer",
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}

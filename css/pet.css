@@ -1,0 +1,706 @@
+/* ============================================================
+   pet.css · 桌宠窗专属样式
+
+   和 mini.css 是**平级的两份**，互不加载。
+   两者唯一的共同点是都不写死色值 —— 全部走主题令牌
+   （css/style.css 的 :root 默认值 + js/theme.js 覆盖写进来的那套），
+   桌宠也归主题管。
+
+   ★ v2.3.6 形态（用户 2026-10-21 提的三条一起改）：
+     ① **背景真透明** —— v2.3.2 那版展开态给了一整块
+        `color-mix(bg 82%)` 半透明底板 + 边框 + 阴影 + backdrop blur，
+        飘在别人窗口上面像贴了张不透明的纸。桌宠该像贴纸一样浮着。
+     ② **娱乐在左、播放在右** —— v2.3.2 的 DOM 顺序是「生活键 → 音乐条 → 宠物」，
+        音乐条夹在中间，两组功能键被宠物劈开。现在改成
+        「生活键 → 宠物 → 音乐条」。
+     ③ **不要一整块，只要条** —— 展开态不再有任何面板底板，
+        只有两个各自独立的窄条（生活键 30 宽、音乐键 30 宽）。
+
+     两个形态（窗口尺寸由 electron-main.js 的 PET_W_CLOSE / PET_W_OPEN 决定）：
+       收起：89 × 160    只有宠物，**不要任何底板**
+       展开：161 × 160   宠物 + 30 宽生活键列 + 30 宽音乐键列
+       （89 + 30 + 6 + 30 + 6 = 161；两侧各 36 = 30 键列 + 6 间距，
+         对称 → 宠物正好落在窗口正中，展开时宠物不移动。）
+
+     展开态布局（**顺序固定，不随方向镜像**）：
+       ┌────┐┌────────┐┌────┐
+       │ 吃 ││        ││ ⏮ │  ← 生活键列（竖排 4 颗，30 宽）
+       │ 休 ││  宠物   ││ ▶ │  ← 宠物本体 89×160
+       │ 聊 ││ 89×160 ││ ⏭ │  ← 音乐键列（竖排 4 颗，30 宽）
+       │ 关 ││        ││ 🔁│
+       └────┘└────────┘└────┘
+       娱乐键    宠物     播 放 键
+
+     ⚠️ 三组数字必须与 electron-main.js 的同名常量严丝合缝：
+        89/160← PET_W_CLOSE / PET_H
+        161       ← PET_W_OPEN
+        30 / 30   ← PET_LIFE_W / PET_MUSIC_W
+        6         ← PET_PANEL_GAP（两侧各一个）
+        静态检查里有断言钉住这几处，改一处必须同步另外两处。
+
+   为什么顺序**不再镜像**（v2.3.2 是用 row-reverse 镜像的）：
+     用户要的是「娱乐功能在左边，播放功能在右边」——
+     这是一条**绝对的**左右关系，不是「相对宠物」的关系。
+     一旦镜像，dir=left 时就变成「播放在左、娱乐在右」，
+     正好把用户点名的那条关系翻过来 —— 换个方向就不对了。
+     → 所以顺序用 CSS `order` 写死，data-pet-dir 不再翻转顺序。
+     ⚠️ 用 order 而不是搬 DOM：搬来搬去会丢 GIF 的播放进度。
+
+   为什么展开时窗口**两侧对称变宽**（v2.3.2 是往一侧长）：
+     顺序固定成「娱乐 | 宠物 | 播放」之后，宠物就必须在中间，
+     两侧各 30 宽一样宽 → 窗口只能对称变宽，宠物不动。
+     → 好处：方向不再是「往哪边展」，两个方向长得一模一样，
+       用户看到的左右关系永远一致。
+     → 代价：贴屏幕边角时窗口有一半会出屏，靠钳位把宠物拉回来
+       （宠物是核心，面板可以牺牲 —— 见 electron-main.js 的那段注释）。
+   ============================================================ */
+
+html, body {
+  background: transparent;   /* 窗口本体 transparent，底色交给 .pet */
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+  /* 桌宠默认置顶飘在桌面上，用户不该能选中里面的字。 */
+}
+
+/* —— 整扇窗 ——
+   收起态：inset:0 但**什么都没有**（宠物自己是透明的，背景就是桌面）。
+   展开态：**同样什么都没有**。
+
+   ★ v2.3.6：展开态原来有一整块底板
+     `background: color-mix(in srgb, var(--bg) 82%, transparent)`
+     + `border` + `box-shadow` + `backdrop-filter: blur(8px)`，
+     飘在别人窗口上面像贴了张半透明的纸 —— 用户明确说「背景不是透明的」。
+   → 现在**整块底板全部删掉**：展开态的桌面背景就是用户的桌面。
+     唯一还带底色的是「主键」（播放/暂停那颗 accent 圆角块），
+     它是控件本身，不是面板。
+
+   为什么不用 display:none 藏面板（那是老做法）：
+     那样键会彻底退出 Tab 序列，而它们是真能点的。
+     现在干脆**没有面板**——只有两个各自独立的窄条。 */
+.pet {
+  position: absolute;
+  inset: 0;
+  /* ★★★ v2.3.8 修一个 **v2.3.6 遗留的真 bug**：这一行原来写的是
+     `flex-direction: row-reverse;` —— 而 v2.3.6 的注释明确写着
+     「顺序用 CSS `order` 写死，data-pet-dir 不再翻转顺序」，
+     **但代码里根本没有 order 声明**，那行 row-reverse 从来没删掉。
+     → 结果顺序一直被镜像：DOM 是「生活键 → 宠物 → 音乐键」，
+       row-reverse 把它翻成「音乐键 → 宠物 → 生活键」——
+       **播放键跑到了左边，娱乐键跑到了右边，正好把用户要的
+       「娱乐在左、播放在右」翻过来**（用户 2026-10-21 亲口说的那条）。
+     实测（探针 _probe-pet-order.cjs，展开态 233 宽）：
+       修前 side.x=-2（出窗左缘！）life.x=189（贴右缘）
+       修后 side.x=131（右侧）life.x=0（左侧）
+     → 改成 row：DOM 顺序直接就是「娱乐 | 宠物 | 播放」。
+        （用 order 写死也行，但既然 DOM 顺序本来就对，
+          少一层间接 = 少一个能搞错的地方。） */
+  flex-direction: row;
+  display: flex;
+  align-items: center;
+  /* ★ v2.3.6：gap 恒为 0，间距改由两侧的 margin 承担。
+       原因：**收起态窗只有 89 宽，正好等于宠物本体**。
+       三个 flex 子项之间只要有 gap（哪怕两列都 width:0），
+       收起态的内容总宽就会变成 89 + 2×gap > 89 →
+       宠物被推出窗口右缘一截，GIF 被裁掉一条。
+       （v2.3.2 就是这么裁掉过一条的：基线读数里收起态 body 的 x=12，
+       而它宽 89，窗宽 89 → 右边 12px 在窗外。）
+       改成 margin 之后，收起态两列 margin 也是 0，宠物严丝合缝贴 x=0。 */
+  gap: 0;
+  box-sizing: border-box;
+  /* 收起态留一点内边距，宠物不贴边。展开态的内边距在这里统一给。 */
+  padding: 0;
+}
+
+/* 展开态**不画任何底板**（v2.3.6 用户要求「背景是透明的」）。
+   这里只留一条注释占位，防止以后又有人加回来。 */
+.pet.open {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+/* 收起态：宠物撑满整扇窗。窗口就是它那么大（89×160），内边距 0，
+   所以这里不需要任何额外的居中处理。 */
+.pet:not(.open) .pet-body {
+  border-radius: 10px;
+}
+
+/* —— 宠物本体（89×160）——
+   ★ 这三个数（89 / 160）必须与 js/pet-actions.js 的 PET_STAGE_W/H、
+     electron-main.js 的 PET_W_CLOSE / PET_H 一致。
+     窗口是**定死**的（不给 resize），所以窗口尺寸和这个盒子必须严丝合缝：
+     差一个像素就会出现「宠物被切掉一条边」或者「窗口里多一条空白」。
+     静态检查里有断言钉住这三处。
+
+   flex-shrink:0 是必须的 —— 展开时两侧都有东西，不锁住的话
+   宠物会被 flex 协商压窄（这正是 v2.1.1 在 48×48 上绕过的那圈，
+   原因完全一样：display:flex 的行方向里，子项的尺寸会被协商掉）。 */
+.pet-body {
+  position: relative;
+  flex: 0 0 89px;
+  width: 89px; height: 160px;
+  overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  /* 拖动把手。见 js/pet.js —— 手动实现，不用 app-region:drag
+     （那一块会把鼠标事件整个吞掉，单击展开/双击关闭就都做不出来了）。 */
+  cursor: grab;
+  /* ★ v2.3.6：**任何形态都不给底色**。
+     原来展开态有一句 `background: var(--rise-a2)` ——
+     看着是「给宠物加个衬底」，实际是给 89×160 铺了**一整块不透明矩形**，
+     而宠物素材自己是透明 GIF → 桌面上一块灰底方块（用户说的「背景不是透明」）。
+     主题包里的 `html[data-img-mini="1"] .pet.open` 底图那一版同轮删除。 */
+  background: transparent;
+}
+.pet-body:active { cursor: grabbing; }
+/* 将来挂模型时这个 canvas 铺满宠物位，替换掉「安」字占位。 */
+.pet-model { width: 100%; height: 100%; display: block; }
+.pet-ph {
+  font: 400 19px/1 "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  color: var(--text-2);
+  letter-spacing: 0;
+}
+.pet-body.has-model .pet-ph { display: none; }
+
+/* —— 真实形象（v2.1.1 接入，v2.2.0 换成 89×160 的动作 GIF）——
+   素材现在是 89×160 的**非方形**透明 GIF（desktop-pet-asset-pipeline 路线 B）。
+
+   ⚠️ object-fit 这次是 **contain**，不是 v2.1.1 那个 cover。
+      当时素材是正方形，cover 与 contain 像素等价（截图 md5 相同），
+      所以选了「以后换非方形时不用改」的 cover。
+      现在素材就是 89×160 —— cover 会把 160 高的全身**裁成中间一截**
+      （只留腰以上），那不是我们要的。contain 才是「整只都露出来」。
+
+   ⚠️ 这里用 **position:absolute 铺满**，不是 flex:1（v2.1.1 试过，两次都不对）：
+     ① 试 `width:100%` —— .pet-body 是 display:flex（行方向），
+        flex 子项的 width:100% 会被布局算法忽略 → 量到 0。
+     ② 试 `flex:1 1 auto` —— 规则确实算出来了（computed 里能看到
+        `flex: 1 1 auto`），但同方向还有两个 display:none 的兄弟
+        （#petModel 与 .pet-ph），加上我写的 min-width:0 允许被压到 0，
+        结果还是 0。**computedStyle 对 ≠ 真的有尺寸**，
+        这是 v2.1.1 在这里绕了两圈才学到的。
+     → 绝对定位 inset:0 不参与 flex 协商，.pet-body 本来就是
+       position:relative（拖动/双击都靠它），铺满是确定的。 */
+.pet-model-img {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+/* ★ v2.3.8：<picture> 是 inline 元素，必须显式撑满，
+   否则里面 <img> 的 width:100% 会以 picture 的行内尺寸为基准 →
+   图片跑偏/变小。picture 自己不设尺寸的话它的宽度由内容决定，
+   而内容是 img（width:100%）→ 循环依赖，浏览器按 0 算。 */
+.pet-model-img picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.pet-model-img img {
+  width: 100%; height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  display: block;
+  /* 别让拖动时浏览器偷偷拖图片（那会让「拖桌宠」变成「拖走宠物」）。 */
+  -webkit-user-drag: none;
+  user-select: none;
+  -webkit-user-select: none;
+  pointer-events: none;
+}
+/* 图读不出来时的退路：别让宠物位变成一块空底色。 */
+.pet-model-img.pet-fallback {
+  display: flex; align-items: center; justify-content: center;
+  font: 400 19px/1 "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  color: var(--text-2);
+}
+
+/* ══════════════ 音乐功能键窄条（竖排 · 宠物右侧那列）══════════════
+
+   v2.3.6：从「横排 84×26 的长条」改成「竖排 30 宽的窄条」。
+   理由两条：
+     ① 「不要完整的，一个条的功能键就可以」—— 展开时窗口是**居中变宽**的
+        （宠物留在原地，两侧各长出一样多），两侧天然一样宽，
+        竖排 30 正好对上；横排 84 塞不进 36 的半边。
+     ② 「抬手就够到」靠的是**紧贴宠物**，不是横排。
+
+   宽 30 = 键 22 + 左右各 4；高 160 里竖排四颗（18/22/18/18 + 3×4gap = 88）居中。
+
+   ⚠️ 为什么不用 flex:1 让它自动填满空余高度：
+      那样条会随窗口高度变化，长度不可控 ——
+      而用户要的是「很短」，自动填满正好与需求相反。 */
+.pet-side {
+  /* ⚠️ 收起态这两个数必须是 **0**，而且 **flex-basis 和 width 都得写**。
+     第一版我只写了 `width: 84px`，忘了 flex-basis ——
+     `flex: 0 0 84px` 的 basis 照样把这一列撑成 84 宽
+     → 收起态（窗只有 89 宽）里两侧仍占84+30+两个 gap
+     → **宠物被挤到窗外面去了**，而布局读数里只有一条判据红。
+
+     这是 MEMORY 那条「写死的 width 会被 flex 1 1 auto 吃掉」的**反向版**：
+     那里是 flex 赢了 width，这里是 **flex-basis 赢了 width**。
+     → 只改 width 根本无效，两个都要归零。
+
+     音乐按钮由这一列的 flex 布局居中。 */
+  flex: 0 0 0;
+  width: 0;
+  display: flex;
+  /* ★ v2.3.8：column → row。
+     这一列现在是**横着的一排**（4 颗音乐键），不再是竖排窄条。
+     .pet-btns 里面才是键的排布，这一列负责「把那一排垂直居中」。 */
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  /* 收起态整块藏掉。用 width:0 + opacity:0 而不是 display:none ——
+     display:none 会让里面的按钮彻底退出 Tab 序列，
+     而这些键是真能点的，藏起来之后不该还能被键盘够到。 */
+  overflow: hidden;
+  opacity: 0;
+  transition: width .16s ease, opacity .13s ease, margin .16s ease;
+  pointer-events: none;
+}
+.pet.open .pet-side {
+  /* ★ v2.3.8：30 → 102（音乐键改横排：3×21 + 25 主键 + 3×4 gap = 100 内宽，
+     加左右各 1px 边 = 102）。
+     这个数必须与 electron-main.js 的 PET_MUSIC_W 一致。 */
+  flex-basis: 102px;
+  width: 102px;
+  /* 展开态与宠物的间距。**用 margin 而不是 gap** ——
+     .pet 的 gap 在收起态也生效（哪怕两列都 width:0），
+     收起态总宽会变成 89 + 2×gap > 89 → 宠物右边被裁掉一条。
+     margin 只在展开态给，收起态是 0。 */
+  margin-left: 6px;
+  /* ★ v2.3.8：flex-start → center。
+     这一列现在是 row（横排一排键），justify-content 管的是**水平方向** ——
+     flex-start 会把那一排键**靠左**，右边空 2px（列 102 vs 内容 100），
+     键就贴不到边。改成 center 让它在列里居中。
+     垂直方向由 align-items: center 管（键在 160 高的窗里居中）。 */
+  justify-content: center;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.pet-btns {
+  display: flex;
+  /* ★ v2.3.8：column → row（横排）。
+     用户 2026-10-23：「音乐条可以放最右边拉长一点都可以，现在太短不好操控进度」。
+     竖排时 4 颗键（⏮ ▶ ⏭ 🔁）挤在 30px 一列里、每颗只有 18px → 点不中。
+     横排后每颗 22px，横向排开 → 好按得多。 */
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: nowrap;      /* 绝不换行：换行会把条撑宽，破坏尺寸 */
+  gap: 4px;
+}
+
+.pet-btn {
+  /* ★ v2.3.8：18 → 21（横排后键变大才点得中）。
+     尺寸是被算出来的，不是拍脑袋：
+       3 颗普通键 + 1 颗主键 + 3 个 4px gap = 列内宽 100
+       3×21 + 25 + 3×4 = 63 + 25 + 12 = 100 ✓
+       列宽 102 = 内宽 100 + 左右各 1px 边
+     与 .pet.open .pet-side 的 102 宽、electron-main.js 的 PET_MUSIC_W 三处一致。 */
+  width: 21px; height: 21px;
+  flex: 0 0 21px;
+  display: flex; align-items: center; justify-content: center;
+  padding: 0;
+  /* ★ v2.3.8：给每颗键一块**小方形背景**（用户原话「控件ui加上一个小方形背景，
+     不然全透明看不到」）。
+     —— 不是恢复 v2.3.2 那块被否掉的整条面板，是**每颗键各自一块**。
+  ★★ v2.5.2：底色从 --rise-a2 换成 **--panel 混色**，并把描边点亮。
+     用户 2026-10-25 原话：「桌宠ui（无聊天窗时）背景方格透明度降低，
+     不然很难看到」。
+     → 病根在 --rise-a2 这个令牌：浅色主题下它是 **rgba(255,255,255,.78)**
+       —— 一块 78% 的**白**，落在白/浅色壁纸上是**看不出来**的
+       （深色主题下它是暗色，落在暗壁纸上同样看不出来）。
+     → 换成 --panel（主题的实心面板色）混 90%：不管什么壁纸，
+       这块方格都是一块**能分辨的板**；再加一条 --line-strong 的描边，
+       边界一定看得出来。
+     ⚠ 走主题令牌、不写死色值（两套主题都成立）。 */
+  border: 1px solid var(--line-strong);   /* 统一描边宽度：v2.3.6 修过「三颗 1px 错位」，
+                                            根因就是描边宽度不一致，这里先钉死。 */
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--panel) 90%, transparent);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .18);   /* 让它从背景里浮起来 */
+  /* ★ v2.4.7 美化：给实心底色加一道**极淡的上高光**。
+     为什么不用写死的色值：底色走主题令牌，
+     在它上面叠一层 10% 的白，亮/暗两套主题都成立（白在黑上是高光、
+     白在浅灰上几乎看不见），不需要为两套主题各写一份。
+     ⚠️ 必须是 background-image 而不是第二个 background ——
+        `background` 简写会把上面的底色整个覆盖掉
+        （同特异度下后写的赢，症状是键变成一块白）。 */
+  background-image: linear-gradient(180deg,
+    rgba(255, 255, 255, .10), rgba(255, 255, 255, 0) 62%);
+  color: var(--text-2);
+  cursor: pointer;
+  transition: background .13s, color .13s, transform .13s,
+              border-color .13s, box-shadow .13s;
+  position: relative;        /* 给 .pet-one（那个"1"）做定位锚点 */
+}
+.pet-btn svg { width: 12px; height: 12px; }
+/* ★ v2.4.7：hover 从「只换底色」升级成「往上抬 1px + 描边点亮 + 影子加深」。
+   为什么要抬：21px 的方块在透明桌面上，只换底色在浅色壁纸里几乎看不出变化；
+   位移是余光就能捕捉到的信号，而且 1px 不会让人以为整条在挪。
+   下面 :active 的 scale 会覆盖 transform（松手即回落），不冲突。 */
+.pet-btn:hover {
+  /* ★ v2.5.2：hover 底色也跟着换成 --panel（实心）——
+     原来换的是 --rise-a1（一块 78%/72% 的白），
+     在浅色壁纸上 hover 反而更看不清。 */
+  background-color: var(--panel);
+  color: var(--text);
+  border-color: var(--line-strong);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, .26);
+  transform: translateY(-1px);
+}
+.pet-btn:active { transform: scale(.92); }
+/* 键盘可达：桌宠的键是真能 Tab 到的（收起态用 width:0 藏而不是 display:none，
+   就是为了保住这一点），所以焦点必须**看得见**。 */
+.pet-btn:focus-visible,
+.pet-lbtn:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+/* 主键（播放/暂停）：放大 + 上主色，四颗里最显眼的一颗。
+   v2.3.8：22 → 25（横排后主键再大一圈，视觉重心在它上面）。
+   算式见上面：3×21 + 25 + 3×4 = 100 = 列内宽。 */
+.pet-btn.play {
+  width: 25px; height: 25px;
+  flex-basis: 25px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--on-accent);
+  /* 主键是实心的，投影去掉（否则边缘会有一圈脏边）。 */
+  box-shadow: none;
+}
+.pet-btn.play svg { width: 14px; height: 14px; }
+/* ★ v2.4.7：background → background-color。
+   用简写会把上面那条 background-image（上高光）一并清掉 ——
+   hover 的瞬间高光消失，主键看起来"闪了一下"。
+   而 .pet-btn.play 在文件里排在 .pet-btn:hover 之后，
+   这条规则的特异度也更高，所以这里必须自己把 background-color 写全。 */
+.pet-btn.play:hover { background-color: var(--accent); color: var(--on-accent); filter: brightness(1.08); }
+
+/* 播放/暂停两个图标切换：默认显示"播放"（因为多数时候是暂停态）。 */
+.pet-btn.play .i-pause { display: none; }
+.pet-btn.play.playing .i-play { display: none; }
+.pet-btn.play.playing .i-pause { display: block; }
+
+/* 循环键：亮 = 不在"不循环"档（和主窗口那颗键同一套语义）。
+   亮的方式用 on 之外的颜色区分不开三态，所以三态靠 title + 那个"1"。 */
+.pet-btn.on { color: var(--accent); }
+.pet-btn.on:hover { color: var(--accent); }
+/* 单曲循环：右上角挂个数字 1，和主窗口 repeatIco 那个小角标同一件事。 */
+.pet-one {
+  position: absolute;
+  right: 0px; top: -1px;
+  font: 700 7px/1 "Microsoft YaHei UI", sans-serif;
+  color: var(--accent);
+  pointer-events: none;
+}
+
+/* ══════════════ 生活键列（外侧 · 向下的 4 个）══════════════
+
+   4 颗 28px 的键竖排：4×28 + 3×6 = 130。窗高 160 → 上下各留 15px。
+   为什么外侧这一列是 30 宽而键是 28：留1px 边，按钮 hover 时有个呼吸位。
+
+   ⚠️ 「关闭」排最下面（不是最上面）：
+      这一列贴着屏幕边缘，鼠标从屏幕外扫进来时**最下面那颗最容易误触** ——
+      而误触「关闭桌宠」的代价远大于误触吃饭/休息。
+      所以把不可逆的那个放到最难误到的位置。 */
+.pet-life {
+  /* 同.pet-side：flex-basis 与 width 必须**一起**归零，理由见上面那段。 */
+  flex: 0 0 0;
+  width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  opacity: 0;
+  transition: width .16s ease, opacity .13s ease, margin .16s ease;
+  pointer-events: none;
+}
+.pet.open .pet-life {
+  flex-basis: 30px;
+  width: 30px;
+  /* 与宠物的间距。同样用 margin 承担（理由见 .pet-side 那段）。 */
+  margin-right: 6px;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* ── dock 状态：桌宠被搬进聊天窗（v2.4.4）──────────────────────
+
+   用户 2026-10-24 原话：
+     「聊天窗口打开时，桌宠固定在聊天窗口内，在左上角，聊天选项放右上。
+       但要记住打开操作不能让桌宠换位置。」
+
+   ★ dock 之后，这一扇**只剩形象与动画** ——
+     生活键（吃饭/休息/关闭桌宠）、播放键、心情条
+     全部搬到了聊天窗里（pet-chat.html 的 .pc-pet-ops）。
+
+   ⚠ 为什么必须藏，而不是「不管它」：
+     ① 展开态那两块键列在 dock 时仍然占着宽度（30+30+6+6），
+        而 dock 里的桌宠窗是 89 宽 —— 键列会把宠物挤出窗、裁掉一条。
+     ② 用户会在聊天窗里**看到两份**能点的按钮，
+        而它们走的是不同的路（一份 UI 迁移后的新路、一份老路），
+        点出来的行为可能不一致 —— 那是最难查的一类不一致。
+
+   ⚠ 用 display:none 而不是 width:0：
+     MEMORY 铁律「收起一律 display:none，不能 width:0」——
+     而且这里根本不需要过渡（dock 是瞬时的，聊天窗一开就该是最终形态）。
+     ⚠❌ 关键：**这段必须写在 .pet.open .pet-life 之后** ——
+       同特异度下「谁在后面谁赢」，
+       写在前面会被 .pet.open 的 width:30px 整个覆盖掉
+       （症状：dock 之后键列还在，宠物被挤偏）。 */
+html[data-pet-docked="1"] .pet-life,
+html[data-pet-docked="1"] .pet-side,
+/* v2.4.7：浮层也一起藏 —— dock 里那两列已经没了，浮层没有可指的键；
+   留着的话它会以 89 宽的窗为坐标乱算位置。 */
+html[data-pet-docked="1"] .pet-tip,
+/* The embedded pet is a separate native window. Its own status badge must
+   disappear too; the chat window owns the single visible status in this mode. */
+html[data-pet-docked="1"] .pet-bubble.is-status {
+  display: none;
+}
+
+.pet-lbtn {
+  width: 28px; height: 28px;
+  flex: 0 0 28px;
+  display: flex; align-items: center; justify-content: center;
+  padding: 0;
+  /* ★ v2.3.8：也给生活键加小方形背景（同 .pet-btn，用户要的是「控件ui」整体）。
+     —— 同样是**每颗键各自一块**，不是一整条面板底板。
+     ★ v2.5.2：底色同样换成 --panel 混色 + 亮描边（原因见 .pet-btn 那段）：
+       --rise-a2 在浅色主题下是一块 78% 的白，落在浅色壁纸上等于没有。 */
+  border: 1px solid var(--line-strong);   /* 统一描边宽度（见 .pet-btn 那段注释） */
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--panel) 90%, transparent);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .18);
+  /* 同 .pet-btn（v2.4.7）：极淡上高光，不写死色值，两套主题都成立。 */
+  background-image: linear-gradient(180deg,
+    rgba(255, 255, 255, .10), rgba(255, 255, 255, 0) 62%);
+  color: var(--text-2);
+  cursor: pointer;
+  position: relative;
+  transition: background .13s, color .13s, transform .13s,
+              border-color .13s, box-shadow .13s;
+}
+.pet-lbtn svg { width: 15px; height: 15px; }
+.pet-lbtn:hover {
+  /* ★ v2.5.2：同 .pet-btn 的 hover —— 底色换实心 --panel。 */
+  background-color: var(--panel);
+  color: var(--text);
+  border-color: var(--line-strong);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, .26);
+  transform: translateY(-1px);
+}
+.pet-lbtn:active { transform: scale(.88); }
+/* 休息中：这颗键亮着 + 一圈 accent 描边 —— 只换字色在 28px 的图标上看不出来，
+   而「现在有一颗键在生效」必须一眼可见（用户不知道要点哪儿就叫不醒）。
+   ⚠️ background → background-color：简写会把上面那条 background-image 清掉。 */
+.pet-lbtn.busy {
+  color: var(--accent);
+  background-color: var(--rise-a1);
+  border-color: var(--accent);
+}
+/* 关闭：唯一一颗「危险」键，给一点点区别（不用红色 ——
+   主题色板里没有语义色，硬塞一个 red 会和用户换的主题打架）。 */
+.pet-lbtn[data-pl="close"] { color: var(--text-3); }
+.pet-lbtn[data-pl="close"]:hover { color: var(--text); }
+
+/* ══════════════ 悬停文字浮层（v2.4.7 重做）══════════════
+
+   用户 2026-10-25：「留图标就够了，悬停才有指令的文字说明」。
+
+   ★ v2.3.8 那版是**每颗键里各塞一个 <span class="pet-lbtn-tip">**，
+     结果是它**从来没真正显示过**：.pet-life / .pet-side 都带
+     `overflow: hidden`（收起态要把整列宽度归零，不裁的话宽度归零只是
+     把内容"藏"进 0 宽的盒子里、仍然会画出来）→
+     浮层 absolute 超出 30px 列宽，被祖先裁掉了。
+   ⚠️ 这条极难发现，因为**所有静态判据都是绿的**：
+      元素在 DOM 里、hover 时 computedStyle.opacity 确实是 1、z-index 也够。
+      只有"量它的矩形有没有落在祖先裁剪区内"才红。
+      → 所以这版改成**全窗一个浮层**，挂在 #pet 上（整扇窗，没有 overflow:hidden），
+        位置由 js/pet.js 按「按钮矩形 + 窗宽」算，永远在窗内。
+
+   为什么 left/top 由 JS 写死、而不是用 CSS 相对按钮定位：
+     按钮在两条 overflow:hidden 的列里，任何一个"相对按钮"的绝对定位
+     都会被那两列裁掉。浮层挂在 #pet 上，就只能是**窗坐标** —— 只能算。
+     好在窗最多 233×160，算两个坐标很便宜，且不会随主题/字号漂。 */
+.pet-tip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 20;
+  /* 宽度由内容决定，但别超过窗（长文案在窄窗里会溢出到窗外，
+     而窗外的像素直接不可见 —— 看起来就是"文案被切了一半"）。
+     max-width 用 vw 而不是写死 px：窗宽有两档（89 / 233）。 */
+  max-width: calc(100vw - 4px);
+  padding: 3px 7px;
+  border-radius: 7px;
+  font: 500 10px/1.35 "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  color: var(--text);
+  background: color-mix(in srgb, var(--panel) 96%, transparent);
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .30);
+  white-space: nowrap;
+  /* 纯粹是给人看的，别抢走鼠标 —— 抢走的话 hover 会立刻断，
+     浮层自己把自己抖没（经典的 tooltip 自毁循环）。 */
+  pointer-events: none;
+  opacity: 0;
+  /* 出现时往上浮一点点，和键的 hover 抬升同一个方向。 */
+  transform: translateY(2px);
+  transition: opacity .12s ease, transform .12s ease;
+}
+.pet-tip.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+/* 「减少动态效果」下不做位移，只做淡入。 */
+@media (prefers-reduced-motion: reduce) {
+  .pet-tip { transform: none; transition: opacity .12s ease; }
+  .pet-tip.show { transform: none; }
+}
+
+/* ══════════════ 气泡 / 吃饭掉落物 / 休息 Zzz ═══════════════ */
+
+/* 气泡：现在显示的是**状态词**（v2.5.2 之前显示的是一句话）。
+   ⚠️ 必须 absolute + pointer-events:none ——
+      它压在宠物身上（窗就160 高，没有额外的竖向空间），
+      一旦参与布局就会把宠物顶上去（就像MEMORY 里
+      「.nav-more 隐藏时仍占位」那条，一样是文档流的问题）。 */
+.pet-bubble {
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  transform: translateX(-50%);
+  max-width: 216px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--panel) 94%, transparent);
+  border: 1px solid var(--line);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+  font: 400 11px/1.4 "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  z-index: 5;
+}
+/* 收起态没有气泡的落脚点 → 藏掉（它自己占位会挡住宠物）。 */
+.pet:not(.open) .pet-bubble { display: none; }
+
+/* ★ v2.5.2：状态词的样子 —— 一块**牌子**，不是一句话。
+   区别在三处：
+     ① 前面一颗小圆点（一眼看出「这是个状态」而不是一句话）；
+     ② 描边更实（状态是要**常驻**显示的东西，不能半透明得像要消失）；
+     ③ 圆角小一点、字距松一点（牌子的感觉，不是气泡的感觉）。
+   ⚠ 颜色走主题令牌，不写死色值。 */
+.pet-bubble.is-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px 3px 7px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
+  border-color: var(--line-strong);
+  color: var(--text-2);
+  letter-spacing: .02em;
+}
+.pet-bubble.is-status::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  flex: 0 0 5px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: .9;
+}
+
+/* v2.3.9：agent 回话时的「在回应你」表现。
+   做法是最轻的那种 —— 只让身体轻微上下浮一下（1px / 0.9s）。
+   ⚠️ 刻意**不**做缩放/发光/弹跳：
+     桌宠在别人的窗口上层飘着，任何多余动作都会被读成「出问题了」。
+     1px 的浮动是「有生命」的最小信号，再多就是打扰。
+   ⚠️ transform 动画会和 .pet-body 上已有的动画抢同一个属性 ——
+     所以这里用独立的 keyframes，且**不加** animation-fill-mode，
+     结束后自动回到无 transform 的原状，不会和吃饭/落地的动画叠加残留。 */
+.pet-body.talking { animation: pet-talk .9s var(--ease) 1; }
+@keyframes pet-talk {
+  0%, 100% { transform: translateY(0); }
+  30% { transform: translateY(-1px); }
+  60% { transform: translateY(0); }
+}
+
+/* 吃饭时从宠物头顶掉下来的小东西。
+   放在 .pet-body 里（overflow:hidden）→ 掉出窗外的部分天然被裁掉，
+   不用自己算「掉到哪儿就停」。 */
+.pet-food {
+  position: absolute;
+  top: -18px;
+  left: 50%;
+  width: 12px; height: 12px;
+  margin-left: -6px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+.pet-body.eating .pet-food { animation: pet-fall 1.1s var(--ease) forwards; }
+@keyframes pet-fall {
+  0%   { top: -18px; opacity: 0; }
+  18%  { opacity: 1; }
+  100% { top: 62px; opacity: 0; }
+}
+
+/* 休息时的 Zzz。纯装饰，跟着气泡一起消失。 */
+.pet-zzz {
+  position: absolute;
+  top: 30px;
+  left: 50%;
+  margin-left: 10px;
+  font: 700 11px/1 "Microsoft YaHei UI", sans-serif;
+  color: var(--text-3);
+  pointer-events: none;
+  opacity: 0;
+  z-index: 4;
+}
+.pet-zzz span { display: inline-block; }
+.pet-body.resting .pet-zzz { opacity: 1; }
+.pet-body.resting .pet-zzz span {
+  animation: pet-zzz 2.2s ease-in-out infinite;
+}
+.pet-body.resting .pet-zzz span:nth-child(2) { animation-delay: .45s; }
+.pet-body.resting .pet-zzz span:nth-child(3) { animation-delay: .9s; }
+@keyframes pet-zzz {
+  0%   { transform: translate(0, 4px) scale(.7); opacity: 0; }
+  35%  { opacity: 1; }
+  100% { transform: translate(9px, -13px) scale(1.05); opacity: 0; }
+}
+
+/* 休息时宠物「闭眼躺平」的替代做法：轻微缩小 + 降饱和。
+   不用 filter: brightness 硬压，那会让整个形象变成一坨黑；
+   saturate + 一点点 scale 看起来是「打盹」，不是「坏了」。 */
+.pet-body.resting .pet-model-img {
+  transform: scale(.97) translateY(2px);
+  filter: saturate(.72);
+  transition: transform .5s var(--ease), filter .5s var(--ease);
+}
+.pet-model-img { transition: transform .3s var(--ease), filter .3s var(--ease); }
+
+/* 用户开了"减少动态效果"就别做 hover 缩放和展开动画那一套。 */
+@media (prefers-reduced-motion: reduce) {
+  .pet-btn, .pet-btn.play, .pet-lbtn { transition: none; }
+  .pet-btn:active, .pet-lbtn:active { transform: none; }
+  .pet-side, .pet-life { transition: none; }
+  .pet-body.eating .pet-food { animation: none; opacity: 0; }
+  .pet-body.resting .pet-zzz span { animation: none; }
+  .pet-body.resting .pet-model-img { transform: none; }
+}
+/* 透明桌宠只使用主题颜色，任何全局图片伪元素都不进入桌宠窗口。 */
+html body::before, html body::after { content: none !important; background: none !important; }

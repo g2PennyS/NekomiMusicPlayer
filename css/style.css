@@ -1,0 +1,3310 @@
+/* ============================================================
+   NekomiMusicPlayer · 样式表
+   全部颜色都收敛成 :root 里的语义令牌，主题包只改这些令牌。
+   改主题时不要动下面的规则，只覆盖变量 —— 见 js/theme.js
+   ============================================================ */
+
+:root {
+  /* —— 表面 —— */
+  --bg:          #f2f3f2;
+  --bg-tint:     #e9ebea;
+  --panel:       #ffffff;
+  --panel-2:     #fafbfa;
+  --panel-hover: #f4f6f5;
+
+  /* —— 线条 —— */
+  --line:        #e2e5e3;
+  --line-soft:   #edefee;
+  --line-strong: #cfd5d2;
+
+  /* —— 文字 —— */
+  --text:        #1c1f1e;
+  --text-2:      #5c6461;
+  --text-3:      #8d9591;
+
+  /* —— 强调色 —— */
+  --accent:      #2b6e6b;
+  --accent-hi:   #34827e;
+  --accent-lo:   #1f5451;
+  --accent-soft: #e4ecea;
+  /* 压在强调色上的文字颜色。暗色主题里强调色往往变亮，
+     这时它要翻成深色，所以必须是个可覆盖的令牌而不是写死 #fff。 */
+  --on-accent:   #ffffff;
+  /* 中性「白面」：滑块圆钮、开关圆点、喜欢按钮的小白点。
+     它和 --on-accent 不是一回事 —— 那些点是白底不是白字，
+     暗色主题里该翻成深面而不是跟着文字翻。 */
+  --surface-white: #ffffff;
+  /* 压在强调色上的次级文字（图标、计数）与更弱的按钮底 */
+  --on-accent-2:   rgba(255,255,255,.72);
+  --on-accent-3:   rgba(255,255,255,.18);
+
+  --danger:      #b3453a;
+  --warn:        #a9791f;
+  --ok:          #3d7d54;
+
+  /* —— 叠加层 ——
+     用 rgba 叠加而不是不透明色，是为了让「悬停/浮起」在各种
+     底色上都自然。但 rgba 里藏着的具体颜色同样要能被主题改，
+     否则暗色主题下 hover 会变成一团脏灰。 */
+  --ink-a1:      rgba(28,31,30,.045);   /* 最轻：列表悬停 */
+  --ink-a2:      rgba(28,31,30,.06);
+  --ink-a3:      rgba(28,31,30,.08);
+  --ink-a4:      rgba(28,31,30,.09);    /* 最重：按钮按下 */
+  --ink-a5:      rgba(28,31,30,.9);     /* 反色浮层底（tooltip / toast） */
+  --rise-a1:     rgba(255,255,255,.72); /* 浮起底：侧栏按钮 */
+  --rise-a2:     rgba(255,255,255,.78); /* 浮起底：行悬停 */
+  --rise-a3:     rgba(255,255,255,.82); /* 浮起底：卡片悬停 */
+  --on-ink-a1:   rgba(255,255,255,.72); /* 压在 --ink-a5 上的次级文字 */
+  --on-ink-a2:   rgba(255,255,255,.85);
+  --on-ink-soft: rgba(255,255,255,.16); /* 反色浮层里的按钮底 */
+  --on-ink-soft-2: rgba(255,255,255,.28);
+  /* 顶栏/浮层的半透明底 —— 要跟着 --bg 走，不能写死浅色 */
+  --glass:       rgba(242,243,242,.72);
+
+  /* —— 阴影 / 特殊 —— */
+  --scroll:      #cfd5d2;
+  --scroll-hi:   #b4bcb8;
+  --ink-shadow:  rgba(0,0,0,.12);
+  --accent-glow: rgba(43,110,107,.4);   /* 强调元素的投影 */
+  --accent-glow-2: rgba(43,110,107,.32);
+  --danger-soft: rgba(179,69,58,.12);
+  --danger-soft-2: rgba(179,69,58,.09);
+
+  /* —— 尺寸 —— */
+  --radius:      10px;
+  --radius-sm:   7px;
+  --radius-lg:   16px;
+  --shadow-sm:   0 1px 2px rgba(28,31,30,.05), 0 1px 3px rgba(28,31,30,.04);
+  --shadow:      0 4px 16px rgba(28,31,30,.08), 0 1px 3px rgba(28,31,30,.05);
+  --shadow-lg:   0 12px 40px rgba(28,31,30,.14);
+
+  --header-h:    56px;
+  --nowbar-h:    92px;
+  --sidebar-w:   232px;
+  --queue-w:     clamp(240px, 26vw, 460px);
+
+  /* 配了背景图后，顶部栏 / 列表表头 / 播放条改用「毛玻璃」融进背景：
+     这条是虚化强度。想更透就调大，想更实就调小。 */
+  --frost-blur:  16px;
+
+  /* —— 字号（设置页「字号」那一组在写）——
+     --fs-lyric-main 是歌词面板的基准字号，正在唱的那句和上下句
+     都按固定比例从它算出来（见 .ly-line 那几条），所以调一个值
+     整块歌词会一起变，边上不会出现"只有当前句变大变小"的错位。
+     --ui-scale / --lyric-scale 是倍率，由 js/appearance.js 写到
+     <html> 上；迷你窗用得到（它的字号是跟着窗口大小算的，只能乘倍率）。 */
+  --fs-lyric-main: 17px;
+  --ui-scale:     1;
+  --lyric-scale:  1;
+
+  --ease:        cubic-bezier(.32,.72,.28,1);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei UI",
+               "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", Roboto, sans-serif;
+  font-size: calc(13px * var(--ui-scale));
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  user-select: none;
+  cursor: default;
+}
+
+button, input, select { font: inherit; color: inherit; }
+button { background: none; border: 0; cursor: pointer; }
+input { cursor: text; }
+svg { display: block; }
+
+::selection { background: var(--accent-soft); }
+
+/* 滚动条 */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: var(--scroll); border-radius: 6px;
+  border: 3px solid transparent; background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover { background: var(--scroll-hi); background-clip: content-box; }
+
+/* ============================================================
+   应用骨架
+   ============================================================ */
+
+#app {
+  display: grid;
+  grid-template-columns: var(--sidebar-w) 1fr auto;
+  grid-template-rows: var(--header-h) 1fr var(--nowbar-h);
+  /* ★ v2.3.1：queue 那一列**只占 main 那一行**（第三行是播放条）。
+     原来它是跨 header/main/nowbar 三行的 —— 于是队列一打开，
+     面板就整条压在播放条上，**盖住右侧那三颗键**（歌词/静音/全屏）
+     和均衡器图标（v2.3.0 用户截图就是这个症状）。
+
+     ⚠️⚠️ 坑：把第三行写成「nowbar 占 1 格 + 右边一个空格」是**错的**。
+     grid-template-areas 里每行必须把**所有列**填满，一格都不许空 ——
+     写成 `nowbar .` 的实测后果不是「右侧留空」，而是**播放条自己缩到第 2 列**
+     （实测 1033px / 视口 1266，右边空出 233px，三颗键被挤到队列面板底下）。
+     要让播放条和顶栏**横贯到窗口右缘**，就得让它们**跨第 2、3 两列**：
+       "sidebar header  header"
+       "sidebar main    queue"
+       "sidebar nowbar  nowbar"
+     `header` 和 `nowbar` 各写两遍同一个名字 = 合并成一块 2 列宽的区域。
+     队列只占 main 一行，于是它既压不到播放条，也压不到顶栏。
+     ⚠️ 别用「给第三行加负 margin」这类补丁：那样队列的底边会和
+     播放条上缘之间留一条缝，视觉上像「面板没到底」。 */
+  grid-template-areas:
+    "sidebar header  header"
+    "sidebar main    queue"
+    "sidebar nowbar  nowbar";
+  height: 100vh;
+  background: var(--bg);
+}
+
+/* —— 拖拽区（无边框窗口） —— */
+.drag-strip {
+  position: fixed; top: 0; left: 0; right: 0; height: 6px;
+  -webkit-app-region: drag; z-index: 60;
+}
+body.has-titlebar .drag-strip { left: 0; }
+/* 顶栏里那段空白也当拖拽把手用：6px 太窄，用户很难抓准。
+   只标空白区，不标按钮，免得点按钮变成拖窗口。 */
+.head-spacer { -webkit-app-region: drag; }
+/* 整条顶栏都当标题栏拖 —— 无边框窗口没有系统标题栏，用户下意识就是在
+   顶栏按住拖。按钮 / 输入框自己声明 no-drag，点它们仍然是点按钮。 */
+#header { -webkit-app-region: drag; }
+#header button, #header input, #header .search, #header .win-controls {
+  -webkit-app-region: no-drag;
+}
+
+/* —— 窗口控制（无边框窗口自绘标题栏按钮） —— */
+.win-controls {
+  display: flex; align-items: center; gap: 2px;
+  margin-left: 6px; padding-left: 8px;
+  border-left: 1px solid var(--line);
+  -webkit-app-region: no-drag;
+  flex: 0 0 auto;
+}
+.win-btn {
+  width: 30px; height: 26px; border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text-3); background: transparent;
+  transition: background .13s var(--ease), color .13s var(--ease);
+}
+.win-btn svg { width: 12px; height: 12px; }
+.win-btn:hover { background: var(--ink-a1); color: var(--text); }
+.win-btn:active { background: var(--ink-a4); }
+/* 关闭按钮沿用系统惯例：悬停变红 */
+.win-btn.win-close:hover { background: var(--danger); color: var(--on-accent); }
+.win-btn.win-close:active { background: var(--danger); color: var(--on-accent); opacity: .85; }
+/* 最大化状态切换图标：还原态默认藏起来 */
+.win-btn .ic-restore { display: none; }
+body.maximized #winMaxBtn .ic-max { display: none; }
+body.maximized #winMaxBtn .ic-restore { display: block; }
+
+/* ============================================================
+   侧栏
+   ============================================================ */
+
+#sidebar {
+  grid-area: sidebar;
+  background: var(--bg-tint);
+  border-right: 1px solid var(--line);
+  display: flex; flex-direction: column;
+  overflow: hidden;
+}
+
+.brand {
+  height: var(--header-h);
+  display: flex; align-items: center; gap: 8px;
+  padding: 0 12px 0 18px;
+  flex: 0 0 auto;
+}
+/* 品牌区 = 回到主页的按钮。用负 margin + 内边距让悬停高亮不破坏原视觉对齐 */
+.brand-home {
+  display: flex; align-items: center; gap: 10px;
+  padding: 5px 8px; margin-left: -8px;
+  border-radius: var(--radius-sm);
+  text-align: left; min-width: 0;
+  transition: background .13s var(--ease);
+}
+.brand-home:hover { background: var(--ink-a1); }
+.brand-home:active { background: var(--ink-a2); }
+/* 左上角「返回上一页」：默认 0.4 透明禁用态，能返回时才点亮 */
+.back-btn {
+  width: 26px; height: 26px; border-radius: var(--radius-sm);
+  display: grid; place-items: center; flex: 0 0 auto;
+  color: var(--text-2);
+  transition: background .13s var(--ease), color .13s var(--ease), opacity .13s var(--ease);
+}
+.back-btn svg { width: 16px; height: 16px; }
+.back-btn:hover { background: var(--ink-a1); color: var(--text); }
+.back-btn:disabled { opacity: .35; cursor: default; }
+.back-btn:disabled:hover { background: transparent; color: var(--text-2); }
+.brand-mark {
+  width: 26px; height: 26px; border-radius: 7px;
+  background: var(--accent);
+  display: grid; place-items: center;
+  color: var(--on-accent); font-weight: 600; font-size: calc(14px * var(--ui-scale));
+  letter-spacing: .02em;
+  flex: 0 0 auto;
+}
+.brand-mark svg { width: 15px; height: 15px; }
+.brand-text { display: flex; flex-direction: column; line-height: 1.15; }
+.brand-text b { font-size: calc(13.5px * var(--ui-scale)); font-weight: 600; letter-spacing: .01em; }
+.brand-text span { font-size: calc(10px * var(--ui-scale)); color: var(--text-3); letter-spacing: .06em; text-transform: uppercase; }
+
+.nav {
+  flex: 1 1 auto; overflow-y: auto; overflow-x: hidden;
+  /* ★ min-height:0 —— 防御，不是「谁的那个 bug」的修复，别被注释带偏。
+     flex item 的 min-height:auto 本来会压过 overflow：侧栏超长时 .nav
+     想「不低于自己的内容高度」。但实测（注入掉这行，读数 346/346/1729/auto）
+     —— 高度并没有真的塌、.nav 依然能滚，因为 #sidebar 自己 overflow:hidden
+     把顶高的部分裁掉了。
+     所以这行是「补上总没坏处」的防御，**不是**用户截图里
+     「桌宠/迷你窗/设置压在专辑卡上」的真因（真因是全屏态那条 opacity:0，
+     见 tools/dev/_judge-pfn.mjs 里的自证记录）。
+     ⚠️ 留着它还有个实际好处：哪天侧栏高度来源一变（比如换成 grid），
+     这行就是唯一的保险。 */
+  min-height: 0;
+  padding: 6px 10px 10px;
+}
+.nav-group { margin-top: 14px; }
+.nav-group:first-child { margin-top: 0; }
+.nav-label {
+  font-size: calc(10.5px * var(--ui-scale)); font-weight: 600; color: var(--text-3);
+  letter-spacing: .08em; text-transform: uppercase;
+  padding: 0 8px 6px;
+}
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  width: 100%; padding: 7px 10px; border-radius: var(--radius-sm);
+  color: var(--text-2); font-size: calc(13px * var(--ui-scale)); font-weight: 450;
+  transition: background .13s var(--ease), color .13s var(--ease);
+  text-align: left;
+}
+.nav-item svg { width: 16px; height: 16px; flex: 0 0 auto; opacity: .8; }
+/* v2.3.0：数字统一右对齐成一列。
+   原来 `.nav-txt { flex: 1 1 auto }` 把剩余空间全吃掉，数字是紧跟在
+   名字**后面**的 → 它的左边距 = 名字有多长，「专辑」的 12 和「文件夹」的 5
+   就落在不同的横坐标上，一列数字看起来是散的。
+   → 给 .nav-txt 一个 `margin-right: auto`（把余量推到数字右边），
+     数字就成了「贴着 .nav-item 右内边距」的一列。
+     ★ 用 margin-right:auto 而不是给 .nav-count 设 width/min-width：
+       后者得猜「最宽的数字有多宽」，而侧栏宽度会随窗口变、字号能被
+       --ui-scale 放大 —— 猜出来的固定值迟早对不上。
+   ★ 数字是空字符串时（app.js 里写 `${p.trackIds.length || ''}`）
+     这条依然成立：空元素宽度为 0，但 margin-right:auto 让 .nav-txt
+     照样把余量吃满，所以「没有数字」的那些行名字不会突然变长。 */
+.nav-item .nav-txt { flex: 1 1 auto; margin-right: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav-item .nav-count {
+  flex: 0 0 auto;   /* 不许被挤扁：三位数和一位数右边仍然齐平 */
+  font-size: calc(11px * var(--ui-scale)); color: var(--text-3); font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.nav-item:hover { background: var(--ink-a1); color: var(--text); }
+.nav-item.active {
+  background: var(--accent); color: var(--on-accent); font-weight: 500;
+  box-shadow: var(--shadow-sm);
+}
+.nav-item.active svg { opacity: 1; }
+.nav-item.active .nav-count { color: var(--on-accent); opacity: .8; }
+
+.nav-item .pin {
+  width: 14px; height: 14px; opacity: 0; color: var(--text-3);
+  flex: 0 0 auto; transition: opacity .13s;
+}
+.nav-item:hover .pin { opacity: .55; }
+.nav-item.active .pin { color: var(--on-accent-2); }
+.nav-item .pin:hover { opacity: 1; }
+.nav-item.drag-over { box-shadow: inset 0 0 0 2px var(--accent-hi); }
+
+/* ── 播放组：一行 = 一个可命名的组，右侧有「⋯」和「正在用」标记 ── */
+.nav-row {
+  position: relative; display: flex; align-items: center;
+  border-radius: var(--radius-sm);
+}
+.nav-row .nav-item { flex: 1 1 auto; min-width: 0; padding-right: 4px; }
+/* v2.3.0：让播放组的数字和上面那列**落在同一条右边界**上。
+   「⋯」按钮（.nav-more，22px 宽 + 2px margin）虽然平时 opacity:0，
+   但**仍占位** → .nav-item 的右边缘 = 「⋯」的左边缘，
+   数字被推离行右边约 24px，整列数字反而更歪。
+
+   ★ 关键：这条**只能给有「⋯」的行**，不能给整行。
+     内建组（我喜欢的 / 播放历史）**没有** .nav-more
+     （app.js 里 `p.builtin ? '' : …`），给它们加同样的负 margin
+     会让数字直接冲出行的右边缘、压到侧栏外面去。
+     → 用 :has() 只命中「确实有 .nav-more」的父行。
+        Chromium 105+ 支持，本项目 Electron 31 = Chromium 126，没问题。 */
+.nav-row:has(> .nav-more) .nav-item .nav-count {
+  margin-right: -24px; padding-right: 4px;
+}
+/* 当前播放组：左侧一条竖线，且名字加粗 —— 和「正在浏览」的整块高亮互不打架。
+   ★ v2.3.0 修「深底深字看不清」：
+     原来只有 `in-scope`（正在播放）而**没有** `active`（正在浏览）的那一行，
+     文字被一条规则强制成 `--text`（#1c1f1e 近黑），
+     而底色还是侧栏的暗色 `--bg-tint` → **深底压深字，肉眼看不见**。
+     竖线是白的那只是「它在播」，跟「看不看得清」是两回事，用户抱怨的是后者。
+
+   ★ 底色挂在 **.nav-row**（整行）而不是 .nav-item ——
+     因为「⋯」是 .nav-item 的**兄弟**（.nav-row 的直接子元素）。
+     底色挂窄的那个，自建组（有「⋯」）右边会留一条没底色的白边。
+
+     三态各自分得开：
+       正在播放 + 正在看 = 强调色实底（.in-scope.active，优先级更高）
+       正在播放 + 没在看 = 浅浮起底 + 强调色竖线（.in-scope 这层）
+       都没在             = 透明底 */
+.nav-row.in-scope { background: var(--rise-a1); }
+.nav-row.in-scope:hover { background: var(--rise-a2); }
+.nav-row.in-scope .nav-item { background: transparent; color: var(--text-2); }
+.nav-row.in-scope .nav-item .nav-txt { font-weight: 600; color: var(--text-2); }
+.nav-row.in-scope .nav-item .nav-count { color: var(--text-3); }
+.nav-row.in-scope.active { background: var(--accent); }
+.nav-row.in-scope.active .nav-item { color: var(--on-accent); }
+.nav-row.in-scope.active .nav-item .nav-txt,
+.nav-row.in-scope.active .nav-item .nav-count { color: var(--on-accent); }
+.nav-row.in-scope::before {
+  content: ''; position: absolute; left: 0; top: 6px; bottom: 6px;
+  width: 2.5px; border-radius: 2px; background: var(--accent);
+  pointer-events: none;
+}
+.nav-row.active.in-scope::before { background: var(--on-ink-a2); }
+.nav-more {
+  flex: 0 0 auto; width: 22px; height: 22px; margin-right: 2px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 5px; color: var(--text-3); opacity: 0;
+  transition: opacity .12s, background .12s, color .12s;
+}
+.nav-more svg { width: 14px; height: 14px; }
+.nav-more:hover { background: var(--ink-a4); color: var(--text); }
+.nav-row:hover .nav-more { opacity: 1; }
+.nav-row.active .nav-more { color: var(--on-accent-2); }
+.nav-row.active .nav-more:hover { background: var(--on-accent-3); color: var(--on-accent); }
+/* v2.3.0：in-scope 的底色在整行（.nav-row）上，所以「⋯」只管自己的字色。
+   悬停底不能沿用 --ink-a4（那是给透明底的深色叠加）——
+   压在浅浮起底上会糊成一片脏灰，这层换成留白加重。 */
+.nav-row.in-scope .nav-more { color: var(--text-3); }
+.nav-row.in-scope .nav-more:hover { background: var(--ink-a2); color: var(--text); }
+/* active 那层优先（选择器更具体，顺序也在后面） */
+.nav-row.in-scope.active .nav-more { color: var(--on-accent-2); }
+.nav-row.in-scope.active .nav-more:hover { background: var(--on-accent-3); color: var(--on-accent); }
+
+/* 顶栏的「当前播放组」小标签 */
+.scope-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  max-width: 190px; padding: 5px 10px 5px 8px;
+  border-radius: 999px; border: 1px solid var(--line);
+  background: var(--panel); color: var(--text-2);
+  font-size: calc(12px * var(--ui-scale)); font-weight: 500; white-space: nowrap;
+  transition: background .13s, color .13s, border-color .13s;
+}
+.scope-chip svg { width: 14px; height: 14px; flex: 0 0 auto; opacity: .75; }
+.scope-chip span { overflow: hidden; text-overflow: ellipsis; }
+.scope-chip:hover { background: var(--panel-hover); color: var(--text); }
+/* 归属某个组时标签染上主色，一眼能看出「现在归属哪一组」 */
+.scope-chip.scoped {
+  border-color: var(--accent-hi);
+  background: var(--accent-soft);
+  color: var(--accent-lo);
+  font-weight: 600;
+}
+.scope-chip.scoped svg { opacity: 1; }
+
+/* 左下角三个入口（v2.3.0：桌宠 / 迷你窗并排一行，设置另起一行）。
+   用户要的是**三块总高对齐右边 .np-art（56px）**，不是每一颗彼此对齐。
+
+   ★ v2.3.2 用实测重算过原来的算式。原来这段注释里写的是
+     「并排 28 + gap 6 + 设置 28 = 62，比 np-art 的 56 多 6」，
+     而底部留白写 36 并注明「= 92 - 56」——
+     ★★ 那三条数**从来没对齐过**：62 ≠ 56 已经差了 6，留白 36 又不是「居中」要的 18
+       （92 里放 56，居中留白应是 (92-56)/2 = 18，两边各 18）。
+       实测 np-art 在 y=624..680，正好居中于播放条 605..697 ——
+       而 foot 整块偏上，**这就是用户说「没对齐」的实质**。
+       ⚠️ 「注释里的算式看着自洽」不等于「算式对」——
+         这里两处数各自都成立，合起来却对不齐，只能靠实测发现。
+     现在的算式（每一项都能验）：
+         并排行（桌宠+迷你窗） 25
+         gap                      6
+         设置                     25   ← ★ 原先靠 padding 撑，实测恰好也是 25，
+                                        但那是**巧合**：写的是 padding:3px 6px，
+                                        高度由内容撑（3+3+行高 17.25 往下取整 = 25）。
+                                        「一颗写死高、一颗靠 padding 撑」= 只靠运气齐，
+                                        字体或缩放一变就散。
+         ──────────────────────
+         合计                     56   = .np-art 的高 ✅
+         底部留白 (92-56)/2       18   ✅ 与 np-art 的居中位置一致
+     ★★ v2.3.7（用户截图：红蓝两条线没对齐，黄箭头指向上移）：
+       这不是「差几像素」的手抖问题，是**结构性的**：
+         .sidebar-foot  高 75 = 1(border) + 25 + 6(gap) + 25 + 18(padding-bottom)
+         #nowbar        高 92 = --nowbar-h
+       两者**都贴视口底**，所以顶边必然错开 92 - 75 = **17px**。
+       探针实测 footTopVsNowbarTop = 17（1280×800 窗，foot y=663 / nowbar y=645），
+       与用户标注图里量到的 17.5px 吻合。
+       ⚠️ 原先那套「三块之和 == .np-art 高(56)、底部留白 18」是为了
+         **横向对封面**（用户上一轮要的那个），代价是纵向和播放条错开 17px。
+         两条要求彼此冲突，必须挑一个 —— 用户这轮明确选了**纵向对齐**
+         （红蓝齐平），所以 foot 改成占满整个播放条高。
+       ★ 修法是「让 foot 和 nowbar 等高」而不是「给 foot 加负 margin」：
+         负 margin 会让 foot 溢出到 .nav 上（探针量 footOverflowsMain 那类），
+         而等高是**让两个块本来就该有的关系显式化**。
+     ★★ 上下居中用 `justify-content: center` 实现，**不用 padding 算式**：
+       原先 `padding-bottom: calc((nowbar-h - 56px)/2)` 是把「居中」
+       写成了一句需要跟着 --nowbar-h 一起重算的算式 ——
+       改 --nowbar-h 或改按钮高度时它就静默错位，且零报错。
+       `justify-content: center` 是**声明意图**而不是**声明结果**，
+       高度变了自动跟着对。MEMORY：能声明意图就别声明结果。 */
+.sidebar-foot {
+  flex: 0 0 auto;
+  /* ★ 与播放条**等高** → border-top 与 #nowbar 的顶边落在同一条水平线上。
+     用 var(--nowbar-h) 而不是写死 92：改播放条高度时两处一起动。 */
+  height: var(--nowbar-h);
+  box-sizing: border-box;
+  padding: 0 10px;
+  border-top: 1px solid var(--line);
+  display: flex; flex-direction: column; justify-content: center;
+  /* 垂直间距：两颗并排算一块 + 设置一颗，中间留 6。
+     算式：2 × 30 + 6 = 66，内容盒 = 92 - 1(border) = 91
+           → 上下各留 (91 - 66) / 2 = 12.5px ✅ 两边相等且都 > 0
+              （「不紧挨上面边界，上下居中」）。 */
+  gap: 6px;
+}
+/* 并排那一行：两个入口各占一半。用 grid 的 1fr 1fr 而不是 flex:1，
+   免得「内容长短不同」把 50/50 挤偏（flex 会按 basis 分配）。 */
+.side-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.side-btn {
+  /* ★ 不写 flex —— 这里要么是 grid 项（.side-row 里的两颗）、
+     要么是 flex 项（.sidebar-foot 里的设置那颗），两种容器都**不认**它
+     想要的效果；真正决定宽度的是 grid 模板与 stretch。 */
+  display: flex; align-items: center; justify-content: center; gap: 5px;
+  min-width: 0;   /* grid 里默认 min-width:auto，文字长了会把列撑破 */
+  padding: 0 6px; border-radius: var(--radius-sm);
+  /* ★ v2.3.6：描边改成**透明**（宽度仍留 1px）。
+     用户截图（图2）说这三颗「没对齐」—— 但探针实测三颗的 rect
+     完全一致（x=10/119/10，right 都是 221，高都是 25）。
+     差的其实是**看起来**差 1px，来源是描边的可见性：
+       · active 那颗：background 与 border 都是 accent 色 →
+         1px 描边被填充吃掉，整块看着比邻块**大 1px**；
+       · 非 active：1px 的 --line 描边在浅色侧栏底上几乎看不见 →
+         看着比邻块**小 1px**。
+     → 三颗统一用「透明描边 + 纯色块」，边界像素就一致了。
+     ⚠️ 描边的**宽度必须留着**（1px）：去掉它会让 padding/高度算式变一条，
+        而「三颗 rect 完全一致」那条判据是钉在同一个高度上的。 */
+  background: var(--rise-a1); border: 1px solid transparent;
+  color: var(--text-2); font-size: calc(11.5px * var(--ui-scale)); font-weight: 500;
+  transition: all .13s var(--ease);
+}
+/* ★ v2.3.7：三颗**统一 30**（原 25）。
+   为什么从 25 涨到 30：foot 变成与播放条等高（92）之后，
+   25×2 + 6 = 56 在 91 的内容盒里上下各留 17.5 —— 那看着是
+   「两颗小按钮浮在一条高高的空槽里」，用户说「UI 扩大一点」。
+   30×2 + 6 = 66 → 上下各 12.5，留白与按钮的比例从 3.5:1 变成 1.2:1，
+   视觉上才是「一排入口」，而不是「两个小点」。
+   ⚠️ 30 不是随手写的：它是让 (91-66)/2 = 12.5 两边**相等且都 > 0**
+     的一档（27 会得 15.5、33 会得 9.5，都行；但 30 挨着 v2.3.0 那个
+     56 的一半，转回去时最容易被误当成「还是老的」）。
+   ★ 两条要求是**互相冲突**的，必须同时钉（见 .sidebar-foot 那段注释）：
+       「三块之和 == .np-art 高(56)」 ← v2.3.2 为了横向对封面
+       「foot 顶边 == nowbar 顶边」     ← v2.3.7 用户明确要这个
+     v2.3.7 用户选了后者，所以前者**不再成立**，判据已同步改成钉后者。
+     别再拿「三块之和 56」当正确 —— 那正是这次要改掉的。 */
+.side-row .side-btn,
+.sidebar-foot > .side-btn { height: 30px; }
+.side-btn svg { width: 14px; height: 14px; flex: 0 0 auto; }
+.side-btn:hover { background: var(--surface-white); color: var(--text); border-color: var(--line-strong); }
+/* 设置面板打开时让按钮常亮，用户一眼能看出「当前在设置里」 */
+.side-btn.active {
+  background: var(--accent); color: var(--on-accent);
+  /* ★ v2.3.6：active 的描边**也用 accent**（原来就是）。
+     和上面的「透明描边」配套：active 是纯色块、非 active 是纯色块，
+     三颗的边界像素才对得齐（用户截图图2 指的就是这个看着差 1px 的事）。
+     ⚠️ 顺序要紧：.side-btn:hover 在上面，:hover 的 border-color 会被这里覆盖
+        —— active 时鼠标划过仍然保持纯色，不会突然冒出灰框。 */
+  border-color: var(--accent);
+}
+.side-btn.active svg { opacity: 1; }
+
+/* ============================================================
+   顶栏
+   ============================================================ */
+
+#header {
+  grid-area: header;
+  display: flex; align-items: center; gap: 12px;
+  padding: 0 18px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+  overflow: hidden;
+}
+
+.view-head { flex: 0 1 auto; display: flex; flex-direction: column; justify-content: center; min-width: min(100%, calc(80px * var(--ui-scale))); max-width: min(43%, 540px); }
+.view-head > * { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.view-title { font-size: calc(19px * var(--ui-scale)); font-weight: 600; letter-spacing: -.01em; line-height: 1.2; }
+.view-sub { font-size: calc(11.5px * var(--ui-scale)); color: var(--text-3); line-height: 1.3; margin-top: 1px; }
+
+.head-spacer { flex: 1 1 auto; }
+
+.search {
+  position: relative; flex: 0 1 260px; min-width: 120px;
+}
+.search input {
+  width: 100%; height: 32px;
+  padding: 0 30px 0 31px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  font-size: calc(12.5px * var(--ui-scale));
+  outline: none;
+  transition: border-color .15s, box-shadow .15s;
+}
+.search input::placeholder { color: var(--text-3); }
+.search input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.search .s-ico {
+  position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+  width: 14px; height: 14px; color: var(--text-3); pointer-events: none;
+}
+.search .s-clear {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  width: 20px; height: 20px; border-radius: 50%;
+  display: none; place-items: center; color: var(--text-3);
+}
+.search.has-val .s-clear { display: grid; }
+.search .s-clear:hover { background: var(--bg-tint); color: var(--text); }
+
+.head-actions { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
+@media (max-width: 1080px) {
+  #header { gap: 8px; padding-inline: 12px; }
+  #header .scope-chip { min-width: 32px; max-width: 135px; }
+  #header .search { flex-basis: 190px; min-width: 96px; }
+  #header .win-controls { margin-left: 0; padding-left: 5px; }
+}
+@media (max-width: 850px) {
+  #header .scope-chip { position: relative; flex: 0 0 auto; justify-content: center; padding-inline: 7px; }
+  #scopeName { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #header .search { min-width: 78px; }
+}
+
+.icon-btn {
+  width: 30px; height: 30px; border-radius: var(--radius-sm);
+  display: grid; place-items: center;
+  color: var(--text-2);
+  transition: background .13s var(--ease), color .13s var(--ease);
+}
+.icon-btn svg { width: 16px; height: 16px; }
+.icon-btn:hover { background: var(--ink-a2); color: var(--text); }
+.icon-btn.on { background: var(--accent-soft); color: var(--accent-lo); }
+.icon-btn[disabled] { opacity: .3; pointer-events: none; }
+
+/* 按钮定位上下文。曾经这里还挂过一颗「这首歌有歌词」的小圆点
+   （.icon-btn.has-lyric::after），用户明确说不要 —— 那颗点既不像徽标也不像
+   状态，看着就是个脏东西。现在「有没有歌词」只体现在按钮的 title 提示上。 */
+.icon-btn { position: relative; }
+
+.btn {
+  height: 30px; padding: 0 12px; border-radius: var(--radius-sm);
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: calc(12.5px * var(--ui-scale)); font-weight: 500;
+  color: var(--text-2); border: 1px solid var(--line);
+  background: var(--panel);
+  transition: all .13s var(--ease);
+  white-space: nowrap;
+}
+.btn svg { width: 15px; height: 15px; }
+.btn:hover { border-color: var(--line-strong); color: var(--text); background: var(--panel-hover); }
+.btn.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.btn.primary:hover { background: var(--accent-hi); border-color: var(--accent-hi); }
+.btn.ghost { background: transparent; border-color: transparent; }
+.btn.ghost:hover { background: var(--ink-a2); }
+.btn[disabled] { opacity: .4; pointer-events: none; }
+
+/* ============================================================
+   主区域
+   ============================================================ */
+
+#main {
+  grid-area: main;
+  overflow: hidden; position: relative;
+  display: flex; flex-direction: column;
+}
+
+.view {
+  flex: 1 1 auto; overflow-y: auto; overflow-x: hidden;
+  padding: 0 18px 18px;
+}
+.view > .section:first-child { padding-top: 18px; }
+.view::-webkit-scrollbar { width: 10px; }
+
+.section { margin-bottom: 26px; }
+.section:last-child { margin-bottom: 8px; }
+.section-head {
+  display: flex; align-items: baseline; gap: 10px;
+  margin-bottom: 12px;
+}
+.section-head h2 { font-size: calc(14px * var(--ui-scale)); font-weight: 600; letter-spacing: -.005em; }
+.section-head .sh-sub { font-size: calc(11.5px * var(--ui-scale)); color: var(--text-3); }
+.section-head .sh-spacer { flex: 1 1 auto; }
+.track-actions { align-items: center; gap: 8px; margin-bottom: 10px; }
+.track-actions .btn { white-space: nowrap; }
+
+/* —— 歌曲列表 —— */
+.tracklist { display: flex; flex-direction: column; }
+
+/* 长列表窗口化：外壳只负责撑出整表高度（行高 × 行数，由 JS 写进 style），
+   里面那一层装着「当前看得见的十几行」，靠 translateY 挪到正确位置。
+   行数少于阈值时压根不会生成这两个节点，小曲库的样式一点没变。 */
+.vl-viewport { position: relative; width: 100%; }
+.vl-win { position: absolute; top: 0; left: 0; right: 0; will-change: transform; }
+
+.tl-head {
+  display: grid; align-items: center; gap: 10px;
+  min-height: 38px;
+  padding: 7px 10px;
+  line-height: 20px;
+  font-size: calc(11px * var(--ui-scale)); font-weight: 550; color: var(--text-2);
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 4px;
+  position: sticky; top: 0;
+  background: var(--bg); z-index: 3;
+}
+.tl-head .c-num  { text-align: center; }
+.tl-head .c-time { text-align: right; }
+.tl-head button { color: inherit; font: inherit; text-align: left; min-height: 22px; white-space: nowrap; border-radius: 4px; }
+.tl-head button:is(.c-time, .c-plays, .c-last) { text-align: right; }
+.tl-head button:hover { color: var(--text); }
+.tl-head button.sorted { color: var(--accent-lo); }
+.tl-head button.sorted::after {
+  content: ''; display: inline-block; width: 5px; height: 5px; margin: 0 2px 2px 5px;
+  border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; rotate: 45deg;
+}
+.tl-head button[data-direction="asc"]::after { margin-bottom: 0; rotate: 225deg; }
+.tl-head button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.row {
+  display: grid; align-items: center; gap: 10px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  transition: background .1s var(--ease);
+  position: relative;
+}
+.row:hover { background: var(--rise-a2); }
+.row.playing { background: var(--accent-soft); }
+.row.playing .r-title { color: var(--accent-lo); font-weight: 600; }
+.row.playing .c-num .num { display: none; }
+.row.playing .c-num .bars { display: flex; }
+.row.drop-above::before,
+.row.drop-below::after {
+  content: ''; position: absolute; left: 8px; right: 8px; height: 2px;
+  background: var(--accent); border-radius: 2px;
+}
+.row.drop-above::before { top: -1px; }
+.row.drop-below::after { bottom: -1px; }
+
+.c-num {
+  width: 26px; display: grid; place-items: center;
+  font-size: calc(11.5px * var(--ui-scale)); color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+.c-num .num { display: block; }
+.row:hover .c-num .num { display: none; }
+.row:hover .c-num .play-hint { display: grid; }
+.c-num .play-hint { display: none; place-items: center; color: var(--text-2); }
+.c-num .play-hint svg { width: 13px; height: 13px; }
+/* 正在播放那一行：悬停时**不许**再冒出播放三角。
+   .c-num 是个 grid，三角（.play-hint）和律动条（.bars）是两个子项 ——
+   两个同时可见就会各占一行，「律动条被顶下去半行」看着就像符号跑位了。
+   正在播放的行本来就有专属样式（底色 + 高亮标题），不需要这个提示。 */
+.row.playing .c-num .play-hint { display: none; }
+.c-num .bars { display: none; align-items: flex-end; gap: 2px; height: 12px; }
+.c-num .bars i {
+  width: 2.5px; background: var(--accent); border-radius: 1px;
+  animation: bar 1s ease-in-out infinite;
+}
+.c-num .bars i:nth-child(1) { height: 5px;  animation-delay: -.5s; }
+.c-num .bars i:nth-child(2) { height: 11px; animation-delay: -.25s; }
+.c-num .bars i:nth-child(3) { height: 7px;  animation-delay: -.75s; }
+.c-num .bars.paused i { animation-play-state: paused; }
+@keyframes bar {
+  0%,100% { transform: scaleY(.35); }
+  50%     { transform: scaleY(1); }
+}
+
+.c-title { overflow: hidden; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.r-title {
+  font-size: calc(13px * var(--ui-scale)); font-weight: 450; color: var(--text);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+/* 曲名下面那行艺人：名字做成按钮（可点跳艺人页），所以是 flex 行 ——
+   多个艺人各自省略号，不能靠容器那一个 text-overflow（按钮不是文本）。
+   行本身不换行、超出就被容器裁掉，和原来单行省略的观感一致。 */
+.r-artist {
+  font-size: calc(11px * var(--ui-scale)); color: var(--text-3);
+  display: flex; align-items: center; min-width: 0;
+  overflow: hidden; white-space: nowrap;
+}
+/* 歌手列 / 专辑列。里面的名字是按钮（点了跳详情页），
+   所以这两格是 flex 行：每个名字各自省略号，分隔符不参与压缩。 */
+.c-album, .c-artist-cell {
+  font-size: calc(12px * var(--ui-scale)); color: var(--text-2);
+  display: flex; align-items: center; min-width: 0;
+  overflow: hidden; white-space: nowrap;
+}
+/* 列表里那些「可点的文字」。做成一枚按钮，但**不留任何按钮样**：
+   它看起来就该是普通文字，只有悬停变色 + 手型光标暗示它可以点。
+   tabindex="-1"（见 js/app.js）：一个列表几百行，每行三四个链接，
+   全部进 Tab 序列会把键盘操作彻底毁掉。键盘的路子留给播放条上的链接
+   和艺人 / 专辑页本身。 */
+.cell-link {
+  flex: 0 1 auto; min-width: 0;
+  padding: 0; border: 0; background: none;
+  color: inherit; font: inherit; cursor: pointer;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  border-radius: 3px;
+  transition: color .12s var(--ease);
+}
+.cell-link:hover { color: var(--accent-lo); }
+.cell-link:focus-visible { outline: 2px solid var(--accent-hi); outline-offset: 1px; }
+/* 多个艺人之间的分隔符：不参与伸缩，省得被挤成一个点 */
+.cell-sep { flex: 0 0 auto; opacity: .5; padding: 0 3px; }
+.c-time {
+  font-size: calc(11.5px * var(--ui-scale)); color: var(--text-3); text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.c-acts {
+  width: 60px; display: flex; gap: 2px; justify-content: flex-end;
+  opacity: 0; transition: opacity .13s;
+}
+.row:hover .c-acts, .row:focus-within .c-acts, .row.menu-open .c-acts { opacity: 1; }
+.c-acts .mini {
+  width: 24px; height: 24px; border-radius: 6px;
+  display: grid; place-items: center; color: var(--text-3);
+}
+.c-acts .mini svg { width: 14px; height: 14px; }
+.c-acts .mini:hover { background: var(--ink-a3); color: var(--text); }
+.c-acts .mini.on { color: var(--accent); }
+
+/* 列布局（各视图按需覆盖列数） */
+.tl-list      .tl-head, .tl-list .row      { grid-template-columns: 26px minmax(0,2.4fr) minmax(0,1.3fr) minmax(0,1.6fr) 48px 60px; }
+.tl-compact   .tl-head, .tl-compact .row   { grid-template-columns: 26px minmax(0,1fr) 48px 60px; }
+.tl-plain     .tl-head, .tl-plain .row     { grid-template-columns: 26px minmax(0,1fr) 60px; }
+/* 最多播放 / 最近播放比标准列表多一列（次数 / 最后播放），列宽单独给 */
+.tl-most      .tl-head, .tl-most .row      { grid-template-columns: 26px minmax(0,2.2fr) minmax(0,1.1fr) minmax(0,1.3fr) 52px 48px 60px; }
+.tl-recent    .tl-head, .tl-recent .row    { grid-template-columns: 26px minmax(0,2.2fr) minmax(0,1.1fr) minmax(0,1.3fr) 78px 48px 60px; }
+
+.c-plays, .c-last {
+  font-size: calc(11.5px * var(--ui-scale)); color: var(--text-3); text-align: right;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.row.playing .c-plays, .row.playing .c-last { color: var(--accent-lo); }
+
+/* 拖窗口期间：别选中文字、别出现文字光标 */
+body.win-dragging { user-select: none; }
+body.win-dragging .nav-item, body.win-dragging .nav-row { cursor: grabbing; }
+
+/* ============================================================
+   网格（专辑 / 艺人）
+   ============================================================ */
+
+.grid {
+  display: grid; gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+}
+.card {
+  min-width: 0;
+  border-radius: var(--radius);
+  padding: 8px; cursor: pointer;
+  transition: background .13s var(--ease), transform .13s var(--ease);
+}
+.card:hover { background: color-mix(in srgb, var(--panel) 70%, var(--bg-tint)); }
+.card:active { transform: scale(.985); }
+.card-art {
+  position: relative; width: 100%; aspect-ratio: 1/1;
+  border-radius: var(--radius-sm); overflow: hidden;
+  background: var(--bg-tint);
+  box-shadow: var(--shadow-sm), 0 0 0 1px var(--line-soft);
+  margin-bottom: 11px;
+}
+.card-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.card-art .ph {
+  width: 100%; height: 100%; display: grid; place-items: center;
+  color: var(--on-accent); font-size: calc(30px * var(--ui-scale)); font-weight: 600;
+}
+.card-play {
+  position: absolute; right: 8px; bottom: 8px;
+  width: 34px; height: 34px; border-radius: 50%;
+  background: var(--accent); color: var(--on-accent);
+  display: grid; place-items: center;
+  opacity: 0; transform: translateY(5px) scale(.9);
+  transition: all .18s var(--ease);
+  box-shadow: 0 4px 12px var(--accent-glow);
+}
+.card-play svg { width: 15px; height: 15px; margin-left: 1px; }
+.card:hover .card-play { opacity: 1; transform: none; }
+.card-name {
+  font-size: calc(13px * var(--ui-scale)); font-weight: 550; line-height: 1.4;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.card-sub {
+  font-size: calc(11px * var(--ui-scale)); color: var(--text-3); line-height: 1.4; margin-top: 3px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.card.round .card-art { border-radius: 50%; }
+
+/* ============================================================
+   空状态
+   ============================================================ */
+
+.empty {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 56px 24px; text-align: center; color: var(--text-3);
+  min-height: 260px;
+}
+.empty .e-ico {
+  width: 52px; height: 52px; border-radius: 14px;
+  background: var(--bg-tint); display: grid; place-items: center;
+  margin-bottom: 16px; color: var(--text-3);
+}
+.empty .e-ico svg { width: 24px; height: 24px; }
+.empty h3 { font-size: calc(14px * var(--ui-scale)); font-weight: 600; color: var(--text-2); margin-bottom: 5px; }
+.empty p { font-size: calc(12.5px * var(--ui-scale)); max-width: 340px; line-height: 1.6; margin-bottom: 14px; }
+.empty .e-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.empty-library { min-height: min(420px, 100%); padding-block: 42px; }
+.empty-library .e-ico {
+  width: 60px; height: 60px; margin-bottom: 24px; border-radius: 18px;
+  color: var(--accent-lo); background: var(--accent-soft);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 4%, transparent), 0 0 0 7px var(--line-soft);
+}
+.empty-library h3 { font-size: calc(18px * var(--ui-scale)); color: var(--text); }
+.empty-library p { max-width: 380px; margin-bottom: 18px; text-wrap: balance; }
+
+.drop-hint {
+  margin: 0 18px 18px; padding: 14px;
+  border: 1.5px dashed var(--line-strong); border-radius: var(--radius);
+  text-align: center; font-size: calc(12px * var(--ui-scale)); color: var(--text-3);
+  transition: all .15s;
+  /* 平时根本不显示，只在真的拖东西进来时才浮出来，
+     免得列表底下永远挂着一个虚线框。 */
+  display: none;
+}
+.drop-hint.hot { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-lo); }
+
+/* 拖拽进行中：整窗高亮 + 提示浮出 */
+body.dragging .drop-hint {
+  display: block;
+  position: fixed;
+  left: 50%; bottom: 96px;
+  transform: translateX(-50%);
+  z-index: 60;
+  min-width: 320px;
+  background: var(--panel);
+  box-shadow: 0 10px 30px var(--ink-shadow);
+  pointer-events: none;
+}
+
+/* ============================================================
+   播放条
+   ============================================================ */
+
+#nowbar {
+  --np-tool-size: 32px;
+  --np-tool-gap: 4px;
+  --np-volume-min: 44px;
+  grid-area: nowbar;
+  container: playback-bar / inline-size;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+  display: grid;
+  /* 四颗工具按钮、四道间距和音量条的最小可拖动宽度始终有各自的位置。 */
+  grid-template-columns:
+    minmax(0, 1fr)
+    clamp(236px, 37%, 420px)
+    minmax(calc(4 * (var(--np-tool-size) + var(--np-tool-gap)) + var(--np-volume-min)), 1fr);
+  align-items: center;
+  column-gap: clamp(8px, 1vw, 14px);
+  padding-inline: clamp(10px, 1.25vw, 16px);
+  z-index: 20;
+}
+
+.np-info { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.np-art {
+  width: 56px; height: 56px; border-radius: var(--radius-sm);
+  overflow: hidden; flex: 0 0 auto; background: var(--bg-tint);
+  box-shadow: var(--shadow-sm); position: relative;
+  cursor: pointer;   /* 点封面展开歌词，给个手型提示 */
+}
+.np-art:hover { box-shadow: var(--shadow-sm), 0 0 0 2px var(--accent-hi); }
+.np-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.np-art .ph { position: absolute; inset: 0; display: grid; place-items: center; color: var(--on-accent); font-weight: 600; font-size: calc(20px * var(--ui-scale)); }
+.np-meta { min-width: 0; display: flex; flex-direction: column; gap: 2px; cursor: pointer; border-radius: var(--radius-sm); }
+.np-meta:hover .np-title { color: var(--accent-lo); }
+.np-meta:focus-visible, .np-art:focus-visible { outline: 2px solid var(--accent-hi); outline-offset: 2px; }
+.np-title {
+  font-size: calc(13px * var(--ui-scale)); font-weight: 550; color: var(--text);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+/* 播放条第二行：艺人 / 专辑。名字是可点的（点了跳艺人页 / 专辑页），
+   所以这行平时是 flex，每个名字各自省略号；只有 idle 的纯文字才走老的单行省略。 */
+.np-artist {
+  font-size: calc(11.5px * var(--ui-scale)); color: var(--text-3);
+  display: flex; align-items: center; gap: 6px;
+  min-width: 0; overflow: hidden;
+}
+.np-artist.idle {
+  display: block;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+/* 一枚名字 = 单格网格：可见文本和「隐形加粗副本」叠在同一个网格格里，
+   格宽取较宽的那份（也就是加粗那份）。于是**悬停加粗时宽度一点不变**，
+   后面的「· 专辑」不会左右跳 —— 幅度只一两像素，但盯着播放条看得见。 */
+.np-artist .np-link {
+  flex: 0 1 auto; min-width: 0;
+  padding: 0; border: 0; background: none;
+  color: inherit; font: inherit; cursor: pointer;
+  border-radius: 4px;
+  display: inline-grid;
+  grid-template-columns: minmax(0, 1fr);
+  transition: color .12s var(--ease);
+}
+/* 省略号必须挂在里面那两个 span 上：按钮现在是网格容器，自己没有文本子节点，
+   text-overflow 挂在它身上是不起作用的。 */
+.np-artist .np-link > * {
+  grid-area: 1 / 1; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+/* 隐形副本：只为撑住宽度，永远不可见 */
+.np-artist .np-link .np-g { visibility: hidden; font-weight: 600; }
+/* 悬停 = 加粗 + 提亮。**不再拉下划线** —— 这么小的一行里下划线太吵 */
+.np-artist .np-link:hover { color: var(--text); font-weight: 600; }
+.np-artist .np-link:focus-visible { outline: 2px solid var(--accent-hi); outline-offset: 1px; }
+.np-artist .np-dot { flex: 0 0 auto; opacity: .55; }
+.np-title.idle, .np-artist.idle { color: var(--text-3); font-weight: 400; }
+.np-fav { width: 26px; height: 26px; border-radius: 6px; display: grid; place-items: center; color: var(--text-3); flex: 0 0 auto; }
+.np-fav svg { width: 15px; height: 15px; }
+.np-fav:hover { background: var(--ink-a2); color: var(--text); }
+.np-fav.on { color: var(--accent); }
+
+.np-center { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; }
+.np-btns {
+  --np-key-size: 32px;
+  --np-key-gap: 4px;
+  display: flex; align-items: center; gap: var(--np-key-gap);
+  /* 定时键在右侧多占一个键位，给左边留同样的间距以使播放键对齐进度区中心。 */
+  padding-inline-start: calc(var(--np-key-size) + var(--np-key-gap));
+}
+.np-btns .icon-btn { flex: 0 0 var(--np-key-size); width: var(--np-key-size); height: var(--np-key-size); }
+.np-btns .icon-btn svg { width: 17px; height: 17px; }
+.play-btn {
+  flex: 0 0 auto; width: 38px; height: 38px; border-radius: 50%;
+  background: var(--accent); color: var(--on-accent);
+  display: grid; place-items: center;
+  margin: 0 4px;
+  transition: all .15s var(--ease);
+  box-shadow: 0 2px 10px var(--accent-glow-2);
+}
+.play-btn svg { width: 17px; height: 17px; }
+.play-btn:hover { background: var(--accent-hi); transform: scale(1.05); }
+.play-btn:active { transform: scale(.96); }
+.play-btn .i-pause { display: none; }
+body.is-playing .play-btn .i-play { display: none; }
+body.is-playing .play-btn .i-pause { display: block; }
+.play-btn .spin { display: none; }
+
+.np-progress {
+  display: flex; align-items: center; gap: 9px; width: 100%; max-width: 460px;
+}
+#seekSlider { min-width: 0; }
+.time-lbl {
+  font-size: calc(10.5px * var(--ui-scale)); color: var(--text-3); font-variant-numeric: tabular-nums;
+  flex: 0 0 auto; min-width: 34px; text-align: center;
+}
+.time-toggle {
+  min-width: calc(42px * var(--ui-scale)); white-space: nowrap; cursor: pointer;
+  border: 0; padding: 0; background: transparent; border-radius: 4px;
+}
+.time-toggle:hover, .time-toggle:focus-visible { color: var(--accent); }
+[data-action="save-queue-playlist"][hidden], .ly-find-results[hidden] { display: none; }
+
+.np-right { min-width: 0; display: flex; align-items: center; justify-content: center; gap: var(--np-tool-gap); }
+.np-right > .icon-btn { flex: 0 0 var(--np-tool-size); width: var(--np-tool-size); height: var(--np-tool-size); }
+
+@container playback-bar (max-width: 760px) {
+  .np-info { gap: 7px; }
+  .np-art { width: 46px; height: 46px; }
+  .np-btns { --np-key-gap: 3px; padding-inline-start: 16px; }
+  .np-progress { gap: 6px; }
+}
+
+/* ── 均衡器入口（v2.3.1：经典三推子，无外框）─────────────────────
+   三根竖线 + 三个方块滑块，位置由 js/app.js 的 paintEqIcon 按低/中/高三段
+   平均增益算。纯图形无文字：这一行已经有静音/音量/全屏，塞文字会挤。
+   ⚠️ 描边/线宽写在 SVG 元素上，不写在 #eqIcoBars 上 ——
+      v2.3.0 那版把 stroke 挂在 <g> 上，v2.3.1 换成了 <line> + <rect>，
+      两者的默认 fill/stroke 行为不同（line 不填充、rect 默认填充），
+      挂在 <g> 上容易一边漏边。挂在 svg 元素上由 paintEqIcon 产出的
+      标签自己带属性，行为最可控。 */
+.eq-pick-btn .eq-ico { width: 24px; height: 15px; }   /* 2:1 */
+.eq-pick-btn .eq-ico #eqIcoBars line {
+  stroke: currentColor; stroke-width: 1.5; stroke-linecap: round;
+}
+.eq-pick-btn .eq-ico #eqIcoBars rect { fill: currentColor; }
+.eq-pick-btn.on { background: var(--accent-soft); color: var(--accent-lo); }
+/* on 态靠 .icon-btn.on 统一翻色，别在这里另写颜色 —— 主题换了会打架。 */
+
+/* —— 滑条（进度 / 音量） —— */
+.slider {
+  position: relative; flex: 1 1 auto; height: 16px;
+  display: flex; align-items: center; cursor: pointer; touch-action: none;
+}
+.slider .s-track {
+  position: relative; width: 100%; height: 4px; border-radius: 2px;
+  background: var(--line);
+  overflow: visible;
+}
+.slider .s-fill {
+  position: absolute; left: 0; top: 0; height: 100%;
+  background: var(--accent); border-radius: 2px;
+}
+/* ★ v2.3.1：灰色缓存条**隐藏**（本地播放器没有「缓冲中」这个状态 ——
+   文件就在本地，灰色条永远是 0 或者一闪而过，对用户没有信息量）。
+   ⚠️⚠️ 用 display:none 隐藏，**不要删掉这个元素**：
+     js/app.js 每帧都会写 $('#seekBuf').style.width，元素没了那行就拿到 null
+     **静默失效**（不报错），而自检里又恰好有「缓存条宽度」相关的判据 ——
+     症状是「自检某条永远红」但代码看着完全正常。
+     判「藏没藏」一律读 getComputedStyle().display，别读 hidden 属性
+     （hidden 会被这里的 display:none 顶掉，两处都设反而看不清谁赢）。 */
+.slider .s-buf { display: none; }
+.slider .s-knob {
+  position: absolute; top: 50%; width: 11px; height: 11px;
+  border-radius: 50%; background: var(--surface-white);
+  border: 2px solid var(--accent);
+  transform: translate(-50%, -50%) scale(0);
+  transition: transform .13s var(--ease);
+  box-shadow: var(--shadow-sm);
+}
+.slider:hover .s-knob, .slider.dragging .s-knob { transform: translate(-50%,-50%) scale(1); }
+.slider.dragging .s-track { height: 6px; }
+.slider.disabled { pointer-events: none; opacity: .45; }
+.vol-slider .s-track { height: 3px; }
+.vol-slider .s-knob { width: 9px; height: 9px; }
+
+.vol-slider { flex: 1 1 0; min-width: var(--np-volume-min); max-width: 160px; height: 24px; }
+
+/* ============================================================
+   播放队列（右侧抽屉）
+   ============================================================ */
+
+#queue {
+  grid-area: queue;
+  width: 0; overflow: hidden;
+  background: var(--panel);
+  border-left: 1px solid transparent;
+  display: flex; flex-direction: column;
+  /* ★ 高度由 grid 的 main 行给（v2.3.1：队列只占 main 一行，不再跨三行）。
+     再钉一个 min-height:0 —— 不钉的话 flex item 的 `min-height:auto`
+     会反过来把面板撑到「内容有多高就多高」，列表溢出视口底部且滚不动
+     （v2.3.0 用户截图就是这个症状）。
+     ⚠️ `height: 100%` 在这里指的是**它自己那格**（main 行），
+        不是整个视口 —— 之前跨三行时 100% 恰好等于 100vh，两种写法数值相同，
+        所以改布局后**看不出差别**，但语义已经完全变了。 */
+  min-height: 0; height: 100%;
+  transition: width .24s var(--ease), border-color .24s;
+}
+body.queue-open #queue { width: var(--queue-w); border-left-color: var(--line); }
+#queue > * { width: 100%; flex: 0 0 auto; }
+.q-collapse { flex: 0 0 auto; margin-left: -2px; }
+
+.q-head {
+  height: var(--header-h); flex: 0 0 auto !important;
+  display: flex; align-items: center; gap: clamp(4px, .6vw, 8px);
+  padding-inline: clamp(9px, 1vw, 16px);
+  border-bottom: 1px solid var(--line);
+}
+.q-head h2 { font-size: calc(13px * var(--ui-scale)); font-weight: 600; flex: 1 0 auto; white-space: nowrap; }
+.q-head .qh-count {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: calc(11px * var(--ui-scale)); color: var(--text-3);
+}
+.q-head .icon-btn { flex: 0 0 30px; }
+
+.q-tabs {
+  display: flex; gap: 3px; padding: 9px 12px; flex: 0 0 auto !important;
+  border-bottom: 1px solid var(--line-soft);
+}
+.q-tab {
+  flex: 1 1 auto; padding: 5px 8px; border-radius: var(--radius-sm);
+  font-size: calc(11.5px * var(--ui-scale)); font-weight: 500; color: var(--text-3);
+  transition: all .13s var(--ease);
+}
+.q-tab:hover { background: var(--ink-a1); color: var(--text-2); }
+.q-tab.active { background: var(--accent-soft); color: var(--accent-lo); }
+
+/* ★ min-height:0 是这里的关键，不是保险。
+   flex item 默认 `min-height:auto` = 「不低于内容高度」，而它**优先于** overflow
+   —— 于是「队列 200 首」把 .q-body 撑到 6000px，面板跟着高出视口，
+   最后那几十项被裁在屏幕外，而 .q-body 自己没有可滚的溢出量（面板被 overflow:hidden 剪了），
+   滚轮怎么滚都到底 —— 看着像「列表卡住了」，实际是**根本滚不到**。
+   只有 min-height:0 把它交回给 flex 去压缩，overflow-y:auto 才重新有意义。 */
+.q-body {
+  flex: 1 1 auto !important;
+  min-height: 0;                 /* ★ 见上：不加这行，下面 200 首就滚不到 */
+  overflow-y: auto; overflow-x: hidden;
+  /* 列表按比例放缩：可视高度 = 面板高 - 头 - 标签页。
+     顶栏/标签页是固定 px（它们内容就那么点），**只有列表区随视口走** ——
+     行高用 vh 按比例松紧（见下面 .q-item），末尾留白同理。
+     注意 padding-block-end 会覆盖 padding 的下边距，所以下面那行是唯一的真源，
+     别以为 padding 里的 10px 也在生效。 */
+  padding: 6px;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;  /* 滚到列表尽头不要把整页一起带着滚 */
+  padding-block-end: max(10px, 1.2vh);
+}
+
+.q-item {
+  display: grid; grid-template-columns: 20px 1fr 24px;
+  align-items: center; gap: 8px;
+  /* 行高按视口比例微微放缩（0.9% ~ 1.5% 视口高，夹在 6px/11px 之间）：
+     窗口拉高时行与行之间松一档、拉矮时收紧，但**行高本身不参与**——
+     .qi-title / .qi-artist 的字号仍只跟 --ui-scale 走，两套缩放互不干扰。 */
+  padding: clamp(6px, 0.9vh, 11px) 6px clamp(6px, 0.9vh, 11px) 8px;
+  border-radius: var(--radius-sm);
+  cursor: pointer; position: relative;
+  transition: background .1s;
+}
+.q-item:hover { background: var(--panel-hover); }
+.q-item.playing { background: var(--accent-soft); }
+.q-item.playing .qi-title { color: var(--accent-lo); font-weight: 600; }
+.q-item.dragging { opacity: .4; }
+.q-item.drop-above::before, .q-item.drop-below::after {
+  content: ''; position: absolute; left: 6px; right: 6px; height: 2px;
+  background: var(--accent); border-radius: 2px;
+}
+.q-item.drop-above::before { top: -1px; }
+.q-item.drop-below::after { bottom: -1px; }
+
+.qi-num { font-size: calc(11px * var(--ui-scale)); color: var(--text-3); text-align: center; font-variant-numeric: tabular-nums; }
+.q-item.playing .qi-num { color: var(--accent); }
+.qi-meta { min-width: 0; }
+.qi-title { font-size: calc(12.5px * var(--ui-scale)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qi-artist { font-size: calc(11px * var(--ui-scale)); color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qi-remove {
+  width: 22px; height: 22px; border-radius: 5px; display: grid; place-items: center;
+  color: var(--text-3); opacity: 0; transition: opacity .12s;
+}
+.q-item:hover .qi-remove, .q-item:focus-within .qi-remove { opacity: 1; }
+.qi-remove:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.qi-remove:hover { background: var(--danger-soft); color: var(--danger); }
+
+/* ============================================================
+   菜单
+   ============================================================ */
+
+.menu {
+  position: fixed; z-index: 200; min-width: 176px;
+  max-width: calc(100vw - 16px); max-height: min(70vh, 460px);
+  overflow-y: auto; overscroll-behavior: contain;
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: var(--radius); box-shadow: var(--shadow-lg);
+  padding: 5px; display: none;
+  animation: menuIn .11s var(--ease);
+}
+.menu.open { display: block; }
+@keyframes menuIn { from { opacity: 0; transform: translateY(-4px) scale(.98); } }
+.menu-item {
+  display: flex; align-items: center; gap: 9px;
+  width: 100%; padding: 7px 9px; border-radius: 6px;
+  font-size: calc(12.5px * var(--ui-scale)); color: var(--text); text-align: left;
+  transition: background .1s;
+}
+.menu-item svg { width: 14px; height: 14px; color: var(--text-3); flex: 0 0 auto; }
+.menu-item:hover { background: var(--panel-hover); }
+.menu-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.menu-item:hover svg { color: var(--text-2); }
+.menu-item.danger { color: var(--danger); }
+.menu-item.danger svg { color: var(--danger); }
+.menu-item.danger:hover { background: var(--danger-soft-2); }
+.menu-item .mi-key { margin-left: auto; font-size: calc(10.5px * var(--ui-scale)); color: var(--text-3); }
+.menu-sep { height: 1px; background: var(--line-soft); margin: 4px 6px; }
+.menu-sub { padding: 6px 9px 3px; font-size: calc(10.5px * var(--ui-scale)); font-weight: 600; color: var(--text-3); letter-spacing: .06em; text-transform: uppercase; }
+.menu-check { margin-left: auto; width: 13px; height: 13px; color: var(--accent); visibility: hidden; }
+.menu-item.checked .menu-check { visibility: visible; }
+
+/* ============================================================
+   歌词面板
+   ============================================================ */
+
+#lyrics {
+  position: absolute; inset: 0; z-index: 30;
+  background: linear-gradient(180deg, var(--panel-2) 0%, var(--bg) 100%);
+  display: flex; flex-direction: column;
+  transform: translateY(100%);
+  transition: transform .3s var(--ease);
+  /* 背景层要在这个定位上下文里，不要自己再开一个 */
+  isolation: isolate;
+}
+#lyrics.open { transform: none; }
+
+/* ── 歌词面板的动态背景 ──────────────────────────────────
+   手法来自参考页 [明明音乐.html]（music.lzmhhh.com）那套极光：
+   多层 radial-gradient 各自不同的 background-size 叠在一起，
+   靠一条只动 transform 的 @keyframes 漂移，跑在合成层、不触发 paint。
+
+   与参考页的**两点不同**（都是为了满足「跟随歌曲音频自动变换」）：
+     ① 颜色不是写死两组，而是 --lb-rgb（由 js/lyric-bg.js 从当前主题
+        的 --accent 换算），所以换主题/换配色它自动跟着变；
+     ② 亮度、缩放、漂移速度接了真实频段能量（--lb-pulse 等），
+        参考页那套是纯时间驱动、和音频零耦合。 */
+.ly-bg {
+  position: absolute; inset: 0; z-index: 0;
+  pointer-events: none;              /* 绝不能挡歌词的滚动和点击 */
+  opacity: 0; transition: opacity .45s var(--ease);
+  overflow: hidden;
+  --lb-rgb: 43, 110, 107;            /* 兜底：项目默认主色，JS 会覆盖 */
+  --lb-pulse: 1;                     /* 频谱总能量映射的亮度倍率 */
+  --lb-sway: 8s;                     /* 漂移周期，跟低频走 */
+  --lb-blob-scale: 1;                /* 光斑缩放，跟低频走 */
+}
+.ly-bg.lb-on { opacity: 1; }
+.ly-head, .ly-body { position: relative; z-index: 1; }
+
+/* ── 预制③④：canvas 皮肤（v2.4.5）───────────────────────────
+   「频谱」「漂浮」这两套是**真的 canvas**（不是 CSS 伪元素）：
+   伪元素画不出 48 根独立的柱，也画不出带自转的形状。
+   canvas 由 js/lyric-bg-visual.js 在 mount 时插进 .ly-bg，
+   这里只给它定位与尺寸。
+
+   ⚠ 绝对定位 + inset:0 是必须的：canvas 是 inline 元素，
+     不定位就会「坐在」.ly-bg 的内容流里、把面板撑高。
+   ⚠ pointer-events:none 继承自 .ly-bg —— 歌词滚动/点击必须透过去。
+   ⚠ 尺寸由 JS 按 devicePixelRatio 设置（canvas.width/height 是
+     物理像素，style.width/height 是 CSS 像素），
+     这里不要再写死宽高，否则 JS 一改就被 CSS 顶掉。 */
+.ly-bg > canvas.lb-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+}
+
+/* ── 预制①：极光（照搬参考页的多层光斑）─────────────────
+   向四周外扩 14%：光斑靠 translate 漂移，不外扩就会在动画
+   走到边上时露出底色。 */
+.ly-bg.lb-aurora::before {
+  content: "";
+  position: absolute;
+  top: -14%; right: -14%; bottom: -14%; left: -14%;
+  background:
+    radial-gradient(circle at 20% 30%, rgba(var(--lb-rgb), calc(.13 * var(--lb-pulse))), transparent 52%),
+    radial-gradient(circle at 80% 68%, rgba(var(--lb-rgb), calc(.10 * var(--lb-pulse))), transparent 50%),
+    radial-gradient(circle at 62% 18%, rgba(var(--lb-rgb), calc(.085 * var(--lb-pulse))), transparent 46%),
+    radial-gradient(circle at 32% 82%, rgba(var(--lb-rgb), calc(.075 * var(--lb-pulse))), transparent 46%);
+  background-size: 200% 200%, 220% 220%, 185% 185%, 240% 240%;
+  transform: scale(var(--lb-blob-scale));
+  animation: lb-aurora-drift var(--lb-sway) ease-in-out infinite;
+  will-change: transform;
+}
+@keyframes lb-aurora-drift {
+  /* 首尾都要 translateZ(0)：回到同一个 3D 状态，循环接缝才不跳。 */
+  0%   { transform: translateZ(0) scale(var(--lb-blob-scale)); }
+  25%  { transform: translate3d(2.6%, 2.1%, 0) scale(calc(var(--lb-blob-scale) * 1.04)); }
+  50%  { transform: translate3d(-2.1%, 3.0%, 0) scale(calc(var(--lb-blob-scale) * .98)); }
+  75%  { transform: translate3d(-3.0%, -2.1%, 0) scale(calc(var(--lb-blob-scale) * 1.03)); }
+  100% { transform: translateZ(0) scale(var(--lb-blob-scale)); }
+}
+
+/* ── 预制②：律动（四段频谱各管一个光斑）─────────────────
+   高频光斑小而快、低频光斑大而慢 —— 这样人声一进来，
+   最亮的变化发生在中间那圈，观感上就是「跟着唱」在动。 */
+.ly-bg.lb-pulse::before,
+.ly-bg.lb-pulse::after {
+  content: "";
+  position: absolute;
+  left: 50%; top: 50%;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  will-change: transform, opacity;
+}
+.ly-bg.lb-pulse::before {
+  width: 78vmin; height: 78vmin;
+  background: radial-gradient(circle, rgba(var(--lb-rgb), .16) 0%, transparent 68%);
+  transform: translate(-50%, -50%) scale(calc(.62 + var(--lb-low) * 1.05));
+  opacity: calc(.30 + var(--lb-energy) * .70);
+  transition: transform .09s linear, opacity .09s linear;
+}
+.ly-bg.lb-pulse::after {
+  width: 42vmin; height: 42vmin;
+  background: radial-gradient(circle, rgba(var(--lb-rgb), .13) 0%, transparent 66%);
+  transform: translate(-50%, -50%) scale(calc(.5 + var(--lb-high) * 1.5));
+  opacity: calc(.20 + var(--lb-high) * .8);
+  transition: transform .07s linear, opacity .07s linear;
+}
+
+/* ── 预制⑤：棱镜（硬边斜光带 + 一道扫光）────────────────
+   主光 = --accent α.14，副光 = --lb-rgb2 α.09（v2.5.7：从 --accent 派生的
+   色相对偶色，见 lyric-bg.js 的 duoRgb），底层雾 = --accent-lo α.06。
+   ★ 形状用 linear-gradient 的**硬停点**：舞台侧光透过百叶的那种切面。
+     渐变角度 115° 让光带斜切整个面板。
+   ★ 只动 transform —— 光带在合成层上移动，渐变不重绘。
+   ★ 中央留白不靠构图躲（光带横贯面板，躲不掉），靠 #lyrics.lb-dim 那层
+     柔化罩压（见下面那条规则）。
+     硬停点安排在 38%~58% 之外 → 最亮的一段落在面板四角。 */
+.ly-bg.lb-prism::before {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  background:
+    /* 副光带（窄、亮）：派生对偶色 --lb-rgb2 α.09 —— 在对角另一侧。
+       ★ v2.5.7 为什么不用 accent-hi：它与 accent 合成到底色后色相差只有
+         0.7°~12.2°，肉眼是同一片光（Phase 2 §4.1）；对偶色差 47°~162°。
+         --lb-rgb2 由 lyric-bg.js 起背景时写在 .ly-bg 上，兜底值 = 默认主题的派生色。 */
+    linear-gradient(115deg,
+      transparent 0 62%,
+      rgba(var(--lb-rgb2, 102, 51, 79), .09) 64% 72%,
+      transparent 74% 100%) 0 0 / 160% 160%,
+    /* 主光带（宽）：accent α.14 */
+    linear-gradient(115deg,
+      transparent 0 16%,
+      color-mix(in srgb, var(--accent) 14%, transparent) 18% 34%,
+      transparent 36% 100%) 0 0 / 120% 120%,
+    /* 底层雾：accent-lo α.06（只做纵深，不参与主次） */
+    linear-gradient(115deg,
+      color-mix(in srgb, var(--accent-lo) 6%, transparent),
+      transparent 72%) 0 0 / 100% 100%;
+  animation: lb-prism-drift 26s var(--ease) infinite;
+  /* ★ var(--x, 0) 的兜底值不是可有可无的：
+       --lb-energy 是 JS 每帧写上去的，而**音乐没在放时 frame() 根本不跑**
+       → 变量压根没被写过 → calc() 里出现未定义的 var() → 整条声明失效
+       → opacity 退回初值 1（整个光带满亮，一闪而过）。
+       兜底成 0 = 「没有频谱数据时就按最暗算」，与暂停时的观感一致。 */
+  opacity: calc(.55 + var(--lb-energy, 0) * .45);
+  will-change: transform, opacity;
+}
+@keyframes lb-prism-drift {
+  /* 首尾一致 → 循环接缝不跳。 */
+  0%   { transform: translate3d(-6%, 0, 0); }
+  50%  { transform: translate3d(6%, 0, 0); }
+  100% { transform: translate3d(-6%, 0, 0); }
+}
+/* 扫光：一条更快的亮线沿斜向横穿（镲片一闪 = --lb-high 亮一下） */
+.ly-bg.lb-prism::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg,
+    transparent 44%,
+    color-mix(in srgb, var(--accent-hi) 12%, transparent) 50%,
+    transparent 56%);
+  animation: lb-prism-sweep 18s linear infinite;
+  opacity: calc(.35 + var(--lb-high, 0) * .65);
+  will-change: transform, opacity;
+}
+@keyframes lb-prism-sweep {
+  0%   { transform: translate3d(-30%, 0, 0); }
+  100% { transform: translate3d(30%, 0, 0); }
+}
+
+/* ── 预制⑥：网格（正交细栅格 + 一条扫描线）────────────────
+   像示波器/工程图。栅格在中央被**挖空**（mask 椭圆）——
+   这套的中央留白由皮肤自己完成，不必只靠柔化罩。
+   ★ mask 是**静态**的（不逐帧变化）→ 不会引入额外重绘。
+   ★ 扫描线自身高 12%，走 900% ≈ 108% 面板高 → 从顶上一路扫到底下。 */
+.ly-bg.lb-mesh::before {
+  content: "";
+  position: absolute;
+  inset: -12%;
+  background:
+    /* 远景层：accent-lo α.05 */
+    linear-gradient(180deg,
+      color-mix(in srgb, var(--accent-lo) 5%, transparent),
+      transparent 78%),
+    /* 竖线：accent α.06 */
+    repeating-linear-gradient(90deg,
+      color-mix(in srgb, var(--accent) 6%, transparent) 0 1px,
+      transparent 1px 44px),
+    /* 横线：accent α.09 */
+    repeating-linear-gradient(0deg,
+      color-mix(in srgb, var(--accent) 9%, transparent) 0 1px,
+      transparent 1px 44px);
+  /* ★ 遮罩用的是**透明通道**（mask-mode 默认对渐变取 alpha），
+     所以这里只需要「完全不透明」，颜色本身不参与渲染。
+     ⚠ 为什么不写 #000：项目的规矩是 :root 之外不许有裸色值
+        （裸色会让主题染不上）—— 静态闸会判红。
+     → 改用 var(--text)：它恒为不透明的十六进制色，
+        而渐变的 mask-mode 取 alpha，颜色值被忽略 → 效果完全一致。 */
+  -webkit-mask-image: radial-gradient(ellipse 46% 34% at 50% 52%, transparent 0 30%, var(--text) 78%);
+  mask-image: radial-gradient(ellipse 46% 34% at 50% 52%, transparent 0 30%, var(--text) 78%);
+  animation: lb-mesh-drift 40s var(--ease) infinite;
+  opacity: calc(.40 + var(--lb-energy, 0) * .60);
+  will-change: transform, opacity;
+}
+@keyframes lb-mesh-drift {
+  0%   { transform: translate3d(0, 0, 0); }
+  50%  { transform: translate3d(-1.6%, -1.2%, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+.ly-bg.lb-mesh::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0;
+  top: -12%;
+  height: 12%;
+  /* 扫描线用派生对偶色（v2.5.7）：理由同 prism 副光带 —— accent-hi 与
+     accent 色相差太小，扫过去像没换颜色；对偶色一眼能看出是第二束光。 */
+  background: linear-gradient(180deg,
+    transparent,
+    rgba(var(--lb-rgb2, 102, 51, 79), .10) 50%,
+    transparent);
+  animation: lb-mesh-scan 9s linear infinite;
+  opacity: calc(.20 + var(--lb-high, 0) * .80);
+  will-change: transform, opacity;
+}
+@keyframes lb-mesh-scan {
+  0%   { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(0, 900%, 0); }
+}
+
+/* ── 预制⑦：集中线（v2.5.8，借 JIZURA 的「放射/集中線」）──────
+   从中心向外发散的两层细射线，转速不同 → 有视差。
+   ★ 射线用 repeating-conic-gradient：从中心发出的角度渐变，
+     天然就是「一圈细线」。两层线宽/明暗不同（主光密、副光疏），
+     各自只转 transform（合成层），渐变本体不重绘。
+   ★ 中央留白：射线从中心发出，中心必然最密 —— mask 把中心整块挖空
+     （和 mesh 同一套 mask 椭圆写法），只留外圈；再叠 lb-dim 柔化罩双保险。
+   ★ ::after 是一道贴着 mask 外缘的光环，镲片（--lb-high）一闪它就亮一下，
+     像相机对焦的那圈光。 */
+.ly-bg.lb-focus::before {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  background:
+    repeating-conic-gradient(from 7deg at 50% 50%,
+      color-mix(in srgb, var(--accent) 12%, transparent) 0deg 0.55deg,
+      transparent 0.55deg 5.2deg),
+    repeating-conic-gradient(from 0deg at 50% 50%,
+      rgba(var(--lb-rgb2, 102, 51, 79), .07) 0deg 0.4deg,
+      transparent 0.4deg 7.5deg);
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 0 26%, var(--text) 58%);
+  mask-image: radial-gradient(circle at 50% 50%, transparent 0 26%, var(--text) 58%);
+  animation: lb-focus-spin 90s linear infinite;
+  opacity: calc(.35 + var(--lb-energy, 0) * .55);
+  will-change: transform, opacity;
+}
+/* 副光那层反转着转 —— 两层错速才有「深度」。但一个元素只能挂一个
+   animation，所以副光层画在 ::after 的背景里，和光环共用一个元素：
+   光环（radial）+ 反向慢转的射线（conic）。 */
+.ly-bg.lb-focus::after {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  background:
+    radial-gradient(circle at 50% 50%,
+      transparent 0 34%,
+      rgba(var(--lb-rgb2, 102, 51, 79), .10) 40%,
+      transparent 52%),
+    repeating-conic-gradient(from 3deg at 50% 50%,
+      rgba(var(--lb-rgb2, 102, 51, 79), .06) 0deg 0.35deg,
+      transparent 0.35deg 9deg);
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 0 26%, var(--text) 58%);
+  mask-image: radial-gradient(circle at 50% 50%, transparent 0 26%, var(--text) 58%);
+  animation: lb-focus-spin-r 120s linear infinite;
+  opacity: calc(.40 + var(--lb-high, 0) * .50);
+  will-change: transform, opacity;
+}
+@keyframes lb-focus-spin   { to { transform: rotate(360deg); } }
+@keyframes lb-focus-spin-r { to { transform: rotate(-360deg); } }
+
+/* ── 预制⑧：水玉（v2.5.8，借 JIZURA 的「水玉」）────────────────
+   两层波点：::before 大点（主光、疏、快），::after 小点（副光、密、慢），
+   各朝一个方向漂。点阵是 radial-gradient 平铺出来的，
+   动的是 transform（整个点阵层平移），不是 background-position
+   （那个每帧重绘）。
+   ★ 低频（--lb-low）让点圈微微胀一下：点阵的间距用 calc 接上变量，
+     鼓点一来点间距拉开最多 8% —— 波点「呼吸」的感觉。
+     ⚠ 刻意用 --lb-low 而不是新造一个变量：它在 stop 清理名单里，
+     新造一个就得多记一条「切走要还」的账。 */
+.ly-bg.lb-dots::before {
+  content: "";
+  position: absolute;
+  inset: -25%;
+  background-image:
+    radial-gradient(circle at center,
+      color-mix(in srgb, var(--accent) 12%, transparent)
+        0 calc(9px * (1 + var(--lb-low, 0) * 0.08)),
+      transparent calc(9px * (1 + var(--lb-low, 0) * 0.08) + 1px));
+  background-size: calc(72px * (1 + var(--lb-low, 0) * 0.08)) calc(72px * (1 + var(--lb-low, 0) * 0.08));
+  animation: lb-dots-a 46s linear infinite;
+  opacity: calc(.40 + var(--lb-energy, 0) * .50);
+  will-change: transform, opacity;
+}
+.ly-bg.lb-dots::after {
+  content: "";
+  position: absolute;
+  inset: -25%;
+  background-image:
+    radial-gradient(circle at center,
+      rgba(var(--lb-rgb2, 102, 51, 79), .09)
+        0 calc(4px * (1 + var(--lb-low, 0) * 0.08)),
+      transparent calc(4px * (1 + var(--lb-low, 0) * 0.08) + 1px));
+  background-size: calc(38px * (1 + var(--lb-low, 0) * 0.08)) calc(38px * (1 + var(--lb-low, 0) * 0.08));
+  animation: lb-dots-b 64s linear infinite;
+  opacity: calc(.45 + var(--lb-energy, 0) * .45);
+  will-change: transform, opacity;
+}
+@keyframes lb-dots-a {
+  0%   { transform: translate3d(0, 0, 0); }
+  50%  { transform: translate3d(6%, 4%, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+@keyframes lb-dots-b {
+  0%   { transform: translate3d(0, 0, 0); }
+  50%  { transform: translate3d(-5%, -6%, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+
+/* ── 预制⑨：青海波（v2.5.8，借 JIZURA 的「青海波」）────────────
+   日式传统鱼鳞纹。经典 CSS 画法：radial-gradient 画一排半圆弧，
+   background-size 平铺，两层错半格（第二层偏移半格宽 + 半格高）
+   叠出鳞片的纵深感。
+   ★ 动画只动 transform（整层缓漂，合成层）—— 平铺背景一旦动
+     background-position 就每帧重绘，不碰它。
+   ★ 中央留白靠 lb-dim 柔化罩（纹样满铺时中央的鳞片会被压到几乎看不见，
+     正好让位给歌词）。 */
+.ly-bg.lb-seigaiha::before {
+  content: "";
+  position: absolute;
+  inset: -14%;
+  background-image:
+    radial-gradient(circle at 50% 100%,
+      transparent 0 21%,
+      color-mix(in srgb, var(--accent) 10%, transparent) 21% 25%,
+      transparent 25% 44%,
+      color-mix(in srgb, var(--accent) 7%, transparent) 44% 47%,
+      transparent 47%),
+    radial-gradient(circle at 50% 100%,
+      transparent 0 21%,
+      rgba(var(--lb-rgb2, 102, 51, 79), .07) 21% 25%,
+      transparent 25%);
+  background-size: 84px 42px, 84px 42px;
+  background-position: 0 0, 42px 21px;
+  animation: lb-seigaiha-drift 52s var(--ease) infinite;
+  opacity: calc(.38 + var(--lb-energy, 0) * .52);
+  will-change: transform, opacity;
+}
+@keyframes lb-seigaiha-drift {
+  0%   { transform: translate3d(0, 0, 0); }
+  50%  { transform: translate3d(-2.2%, -1.4%, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+
+/* ── 预制⑩：等高线（v2.5.8，借 JIZURA 的「等高線」）────────────
+   地形图细环 × 两个环系：::before 环心在左上（主光色），
+   ::after 环心在右下（副光色），两系相交自然出「地形叠加」感。
+   各自极慢反向旋转 —— 环心在角落，转起来像地形在缓慢隆起/沉降。
+   ★ mask 把中央挖空（环心都在角落，中央本来稀疏，mask 是双保险）。 */
+.ly-bg.lb-contour::before {
+  content: "";
+  position: absolute;
+  inset: -30%;
+  background:
+    repeating-radial-gradient(circle at 22% 24%,
+      transparent 0 26px,
+      color-mix(in srgb, var(--accent) 10%, transparent) 26px 27.5px),
+    radial-gradient(circle at 22% 24%,
+      transparent 0 30%,
+      color-mix(in srgb, var(--accent) 6%, transparent) 31% 32%,
+      transparent 33%);
+  -webkit-mask-image: radial-gradient(ellipse 46% 34% at 50% 52%, transparent 0 24%, var(--text) 72%);
+  mask-image: radial-gradient(ellipse 46% 34% at 50% 52%, transparent 0 24%, var(--text) 72%);
+  animation: lb-contour-a 110s linear infinite;
+  opacity: calc(.42 + var(--lb-energy, 0) * .48);
+  will-change: transform, opacity;
+}
+.ly-bg.lb-contour::after {
+  content: "";
+  position: absolute;
+  inset: -30%;
+  background:
+    repeating-radial-gradient(circle at 78% 76%,
+      transparent 0 30px,
+      rgba(var(--lb-rgb2, 102, 51, 79), .08) 30px 31.5px);
+  -webkit-mask-image: radial-gradient(ellipse 46% 34% at 50% 52%, transparent 0 24%, var(--text) 72%);
+  mask-image: radial-gradient(ellipse 46% 34% at 50% 52%, transparent 0 24%, var(--text) 72%);
+  animation: lb-contour-b 150s linear infinite;
+  opacity: calc(.38 + var(--lb-high, 0) * .42);
+  will-change: transform, opacity;
+}
+@keyframes lb-contour-a { to { transform: rotate(360deg); } }
+@keyframes lb-contour-b { to { transform: rotate(-360deg); } }
+
+/* 面板本身要压暗一点，光斑才不会盖住歌词 —— 歌词可读性优先。 */
+.ly-bg.lb-on ~ .ly-body,
+.ly-bg.lb-on ~ .ly-head { color: var(--text); }
+/* ── 中央柔化罩（v2.5.7）────────────────────────────────────
+   ★ 这条规则以前是**死规则**：lb-dim 这个类名全项目一次都没出现过，
+     没有任何代码会加上它 —— 所以改它不影响任何现有行为。
+     现在它被真正用起来了：startLyricBackground() 给 #lyrics 加 lb-dim，
+     stopLyricBackground() 摘掉（对所有皮肤一视同仁，含 canvas 两套）。
+   ★ 形状为什么从「上下压暗」改成「中央柔化罩」：
+     歌词区是「活动目标」—— centerLyric() 把当前行滚到滚动框正中，
+     它会经过**整列**歌词，不只是中间那一行。
+     所以留白必须是**贯通全高的中区**，而且形状得是横向椭圆
+     （硬边矩形会看出切痕）。
+   ★ 核心色 = color-mix(in srgb, var(--panel-2) 50%, var(--bg))：
+     这正好等于 #lyrics 背景（panel-2 → bg 的竖向渐变）的中点色，
+     于是核心区与「没有皮肤时的面板」肉眼完全一致 —— 看不出一个圆盘。
+   ★ 成本：一层静态径向渐变，不参与动画 → 只绘制一次并被缓存。 */
+#lyrics.lb-dim::after {
+  content: "";
+  position: absolute; inset: 0; z-index: 0;
+  background: radial-gradient(ellipse 46% 34% at 50% 52%,
+    color-mix(in srgb, var(--panel-2) 50%, var(--bg)) 0%,
+    color-mix(in srgb, var(--panel-2) 50%, var(--bg)) 38%,
+    transparent 100%);
+  opacity: .92;
+  pointer-events: none;
+}
+
+/* 无障碍：前庭敏感的用户不该被持续漂移的动画折磨。
+   参考页漏了这条（它只给宠物精灵和标题栏加了豁免）。 */
+@media (prefers-reduced-motion: reduce) {
+  .ly-bg.lb-aurora::before,
+  .ly-bg.lb-pulse::before,
+  .ly-bg.lb-pulse::after,
+  /* v2.5.7：棱镜/网格也接进来。降级后它们停在起始位，
+     但渐变本身仍然是一张有效的构图（不是空白面板）。 */
+  .ly-bg.lb-prism::before,
+  .ly-bg.lb-prism::after,
+  .ly-bg.lb-mesh::before,
+  .ly-bg.lb-mesh::after,
+  /* v2.5.8：集中线/水玉接进来。降级后停在起始位，
+     但构图仍然成立（射线是一张放射图、波点是一张底纹）。 */
+  .ly-bg.lb-focus::before,
+  .ly-bg.lb-focus::after,
+  .ly-bg.lb-dots::before,
+  .ly-bg.lb-dots::after,
+  .ly-bg.lb-seigaiha::before,
+  .ly-bg.lb-contour::before,
+  .ly-bg.lb-contour::after { animation: none !important; transition: none !important; }
+  /* ★ 网格的 mask 是**构图的一部分**（中央挖空），不是动效 ——
+     所以 reduced-motion 下**保留**它，栅格静止后仍是一张工程图底纹。 */
+}
+.ly-head {
+  height: 48px; flex: 0 0 auto;
+  display: flex; align-items: center; gap: 10px;
+  padding: 0 12px 0 18px; border-bottom: 1px solid var(--line);
+}
+.ly-head .ly-title { font-size: calc(13px * var(--ui-scale)); font-weight: 600; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ly-head .ly-src { font-size: calc(10.5px * var(--ui-scale)); color: var(--text-3); padding: 2px 7px; background: var(--bg-tint); border-radius: 10px; }
+/* ── v2.5.0：歌词「换前 / 换后」切换器 ──
+   两份歌词都在时，右上角那颗说明标签变成两颗可点的 chip。
+   ★ 只在 .has-chips 时**去掉胶囊底色**：
+     有 chip 的时候再套一层底色，视觉上是"胶囊里装胶囊"，两圈边。
+   ★ chip 必须有 min-height，不能只给 padding ——
+     歌词面板的标题行本身就是 24px 上下的高度，
+     纯 padding 撑出来的可点区只有 16px 高，点起来像在戳针尖。 */
+.ly-head .ly-src.has-chips {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 0; background: none; border-radius: 0;
+}
+.ly-src-chip {
+  height: 20px; padding: 0 8px;
+  display: inline-flex; align-items: center;
+  border: 1px solid var(--line);
+  background: transparent; color: var(--text-3);
+  border-radius: 10px; cursor: pointer;
+  font-size: calc(10.5px * var(--ui-scale));
+  font-family: inherit; line-height: 1;
+  transition: color .13s var(--ease), border-color .13s var(--ease), background .13s var(--ease);
+}
+.ly-src-chip:hover { color: var(--text); border-color: var(--line-strong); }
+.ly-src-chip.on {
+  color: var(--text);
+  background: var(--bg-tint);
+  border-color: var(--line-strong);
+}
+/* 键盘用户：焦点必须看得见（这颗按钮只有 20px 高，靠描边认） */
+.ly-src-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* ── v2.5.1：歌词皮肤切换器 ──────────────────────────────────
+   面板标题行那颗调色盘 → 弹出一排 chip：关 / 极光 / 律动 / 频谱 / 漂浮。
+   ★ 为什么是浮层：标题行只有 48px 高、面板本身 400 上下宽，
+     「歌词」+ 换前换后 + 两颗图标已经占满 —— 五颗 chip 直接排进去
+     会挤成一团（v2.3.2 那批"挤在一起"的截图就是这么来的）。
+   ★ v2.5.3：浮层从 .ly-head 挪到 **#lyrics 的直接子级**。
+     原先挂在 .ly-head 上是**错的**，而且错得很隐蔽：
+       · .ly-head 有 position:relative + z-index:1 ⇒ 它自己形成一个
+         **stacking context**；浮层的 z-index:4 只在它**内部**排序，
+         对外仍然只是「z-index:1 的 .ly-head」的一部分；
+       · .ly-body 同样是 z-index:1，DOM 里排在 .ly-head **后面** ——
+         同级同 z-index 时后画的赢 ⇒ 浮层被 .ly-body 盖住；
+       · .ly-body 虽然透明，**照样是 hit target** ⇒ 「看得见、点不动」。
+     实测（tools/dev/probe-lyric-skins.cjs）：
+       elementFromPoint(chip 中心) = DIV.ly-scroll —— 5 颗 chip 全被盖住。
+     现在浮层直接挂在 #lyrics（isolation:isolate，干净的 context）上，
+     z-index:2 稳稳压过 .ly-body 的 1。
+     ★ top 从 44 改成 52：脱离 .ly-head 后基准变成面板顶，
+       48px 的标题行 + 4px 间隙，正好落在标题行下沿。
+   ★ 底色不能只用半透明：歌词正文会从底下透上来，
+     chip 的文字会和歌词叠在一起看不清。所以叠一层 backdrop-filter 模糊。 */
+.ly-head .icon-btn[data-action="lyric-skin-menu"].on { color: var(--accent); }
+.ly-skins {
+  position: absolute; right: 10px; top: 52px; z-index: 2;
+  display: none; gap: 6px; flex-wrap: wrap; justify-content: flex-end;
+  max-width: min(280px, calc(100% - 20px));
+  padding: 8px; border-radius: 12px;
+  border: 1px solid var(--line-strong);
+  background: var(--ink-a5);
+  backdrop-filter: blur(10px);
+  box-shadow: var(--shadow-lg);
+}
+.ly-skins.open { display: flex; }
+.ly-skin-chip {
+  height: 24px; padding: 0 9px;
+  display: inline-flex; align-items: center;
+  border: 1px solid var(--line);
+  background: transparent; color: var(--text-3);
+  border-radius: 12px; cursor: pointer;
+  font-size: calc(11px * var(--ui-scale));
+  font-family: inherit; line-height: 1;
+  transition: color .13s var(--ease), border-color .13s var(--ease), background .13s var(--ease);
+}
+.ly-skin-chip:hover { color: var(--text); border-color: var(--line-strong); }
+.ly-skin-chip.on {
+  color: var(--text);
+  background: var(--bg-tint);
+  border-color: var(--line-strong);
+}
+.ly-skin-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.ly-body { flex: 1 1 auto; overflow: hidden; display: flex; flex-direction: column; position: relative; }
+/* 「回到当前句」小药丸：自己翻歌词期间浮在左下角，3 秒无操作自动收起 */
+.ly-resume {
+  position: absolute; left: 50%; bottom: 16px; transform: translate(-50%, 8px);
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 13px 6px 10px; border-radius: 999px;
+  border: 1px solid var(--line-strong); background: var(--ink-a5); backdrop-filter: blur(8px);
+  color: var(--on-ink-a2); font-size: calc(11.5px * var(--ui-scale)); font-weight: 600; cursor: pointer;
+  opacity: 0; pointer-events: none;
+  transition: opacity .18s var(--ease), transform .18s var(--ease);
+}
+.ly-resume svg { width: 13px; height: 13px; }
+.ly-resume.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.ly-resume:hover { color: var(--on-ink-soft); }
+.ly-scroll {
+  flex: 1 1 auto; overflow-y: auto; padding: 40vh 40px;
+  scroll-behavior: smooth;
+}
+.ly-scroll::-webkit-scrollbar { width: 6px; }
+/* ══════════════════════════════════════════════════════════════
+   v2.5.7 · 歌词展示状态体系
+   --------------------------------------------------------------
+   状态：.active（正在唱）/ .preview（歌还没开始）/ .past（已唱过）
+        / .ahead（未唱到），由 js/app.js 的 syncLyric() 按行号 toggle。
+
+   ★ 为什么这一整块都挂 #lyrics 作用域：
+     mini.html 也加载 css/style.css，而且**也用 .ly-line**
+     （js/mini.js:239 渲染小窗那一行）。写成无作用域的 .ly-line.active /
+     .ly-line:hover 就会漏进迷你窗；那边 .ly-line 有 height:1.7em 的固定高，
+     而小窗的 transition 列表是 color .18s, opacity .18s（**没有 transform**），
+     transform 漏过去会让那一行抖。
+     挂上 #lyrics 前缀后，mini.html 里没有 #lyrics 元素 → 小窗完全不受影响。
+
+   ★ 颜色全部从主题令牌推导（不写死色值）：
+     基础/未唱到  var(--text-2) @ .92   实测 CR 4.66~6.37（全 AA）
+     已唱过       var(--text-2) @ .70   实测 CR 3.0~4.2
+     正在唱       var(--accent)  @ 1.0  实测 CR 4.84~6.06
+     预览         var(--accent)  @ .80  实测 CR 3.21~4.21
+     —— 旧配方是 --text-3 @ .55，实测 CR 只有 1.69~2.14（连 3:1 都没有），
+     属于「看着有字、其实读不清」；层次改用 色/字重/位移 三个通道拉开，
+     不再靠「更淡」。
+
+   ★ 当前行用 --accent 而不是 --accent-lo：暗色主题下 --accent-lo 只有
+     3.98（过大字线都不到），而 --accent 是 5.72 —— 暗色下当前行必须是全场
+     最亮的一档，否则「唱到哪一句」反而看不出来。 */
+#lyrics .ly-line {
+  /* 字号全部从 --fs-lyric-main 按比例算（设置页「主界面歌词字号」在写它）：
+     正在唱的那句 ×1.18（17→20）、普通句 ×1、"说明性"的整段 ×0.82（17→14）。
+     三个比例写死在这里、只让基数可调 —— 否则用户把当前句和上下句
+     分别调成一样大，"唱到哪一句"就看不出来了。 */
+  font-size: var(--fs-lyric-main);
+  /* 歌词字体（v2.0.5）。--lyric-font-family 由 js/appearance.js 写：
+     空 = 不设（跟着 body 的主题字体走），有值 = 用户挑的那一族
+     （自选文件的话族名是 "anp-lyric-user"，那边已经注册过 @font-face）。 */
+  font-family: var(--lyric-font-family, inherit);
+  font-weight: 500; line-height: 1.65;
+  color: var(--text-2); text-align: center;
+  padding: 5px 0; margin: 0 auto; max-width: 560px;
+  opacity: .92; cursor: pointer;
+  /* 底部光条（::after）要定位在这一行里 —— 行内定位上下文 */
+  position: relative;
+  /* 基础档的过渡：.40s。
+     ★ 过渡时长取的是**目标状态**的计算值，所以「进 .20s / 退 .55s」
+       这种错峰是白送的（见下面 .active 与 .past 两条）。
+     ★ font-size **绝不进 transition**：那会让每一帧都重排整列歌词
+       （几百行）→ 直接掉帧。字号瞬变（本来就该瞬变），
+       位移靠下面的行高补偿消掉。 */
+  transition: color .40s var(--ease), opacity .40s var(--ease), transform .40s var(--ease);
+}
+/* 未唱到：与基础同色同透明度，但显式写出来 ——
+   「这一行还没唱到」是独立语义，将来要单独调它时不用回头翻代码。 */
+#lyrics .ly-line.ahead {
+  color: var(--text-2); opacity: .92;
+  font-size: var(--fs-lyric-main); line-height: 1.65; font-weight: 500;
+}
+/* 已唱过：与「未唱到」**同透明度**（.92），用**字重 400 vs 500** 区分。
+   ★ 为什么不用更低的透明度：WCAG 1.4.1 —— 状态不能只靠透明度单一通道区分，
+     透明度变化对低视力用户几乎不可感知。字重是第二条非颜色通道。
+   ★ 与 .ahead 的字号 ×1.00 / 行高 1.65 完全相同 → 行盒高相同（R5 不破）。
+   ★ font-weight 变化**不进 transition**：那会重排整列（R6 同理）。 */
+#lyrics .ly-line.past {
+  color: var(--text-2); opacity: .92;
+  font-size: var(--fs-lyric-main); line-height: 1.65; font-weight: 400;
+  transition: color .18s var(--ease), opacity .18s var(--ease), transform .18s var(--ease);
+}
+/* 正在唱：见上面「当前行用 --accent」的说明。
+   ★ 行高 1.3983 = 1.65 / 1.18：让「放大 18% 的当前行」行盒高度与普通行
+     **完全相等**（28.05px），换行时整列歌词零位移。
+     不补偿的话当前行高 33.10px，每次换行整列被顶下 5.05px（一行高差的 18%），
+     而滚动区有 40vh 的 padding，那个抖动尤其明显。
+   ★ 这是所有过渡动效的技术前提：没有零抖动的行盒，任何入场动画都和
+     reflow 打架。 */
+#lyrics .ly-line.active {
+  color: var(--accent); font-weight: 600; opacity: 1;
+  font-size: calc(var(--fs-lyric-main) * 1.18);
+  line-height: 1.3983;
+  transform: translateY(-2px);
+  transition: color .20s var(--ease), opacity .22s var(--ease),
+              transform .36s cubic-bezier(.16,.84,.28,1);
+}
+/* 预览（歌还没开始时的第一行）：accent @ α.80 —— 实测浅色主题下 α.62 只有
+   2.46~2.52（连 3:1 都没有），抬到 .80 是 3.21~4.21；这一行是 ×1.18/600
+   的大字号，按 WCAG 属大字号，门槛 3:1 → 全部达标。
+   ★ 虚线下边框是**非颜色通道**：不靠颜色单独传达「这行还没唱到」。
+   ★ padding-bottom 4px + 1px 边框 = 5px，与普通行等高 → 加边框不改变行高，
+     不会在「预览 → 正在唱」时把整列顶一下。 */
+#lyrics .ly-line.preview {
+  color: var(--accent); font-weight: 600; opacity: .80;
+  font-size: calc(var(--fs-lyric-main) * 1.18);
+  line-height: 1.3983;
+  padding-bottom: 4px;
+  border-bottom: 1px dashed color-mix(in srgb, var(--accent) 55%, transparent);
+  transition: color .20s var(--ease), opacity .22s var(--ease),
+              transform .36s cubic-bezier(.16,.84,.28,1);
+}
+/* 悬停：非当前行才升级到 --text（当前行/预览行已经是强调色，悬停不再抢戏）。
+   ★ 过渡单独给一份短的：hover 的 after-change style 带这条 transition，
+     所以「点上去」是 .18s，而离开时走状态自己的那条（.40s / .55s）。 */
+#lyrics .ly-line:not(.active):not(.preview):not(.plain):hover {
+  color: var(--text); opacity: 1;
+  transition: color .18s var(--ease), opacity .18s var(--ease);
+}
+/* 说明性文本（没有时间轴的纯文本歌词）：左对齐、整段略小。
+   ★ 必须**显式**声明自己的 opacity 与 color，否则会继承上面那条新基础规则
+     （--text-2 @ .92）而丢掉这一档本来的观感。 */
+#lyrics .ly-line.plain {
+  text-align: left; color: var(--text-2); opacity: .90; max-width: 640px;
+  font-size: calc(var(--fs-lyric-main) * 0.82);
+  line-height: 1.65; font-weight: 500;
+}
+/* ── 底部光条（当前行的「接管」动作）─────────────────────────
+   ★ 用 transform: scaleX(0→1) 而不是 background-size ——
+     后者每帧都要重绘这一行（几百行 × 每帧 = 掉帧）。
+   ★ transform-origin: 50% 50% → 入场时从中间向两端展开，
+     是一个明确的「我接管了」的動作，而不是整条突然出现。 */
+#lyrics .ly-line::after {
+  content: "";
+  position: absolute;
+  left: 50%; bottom: 0;
+  width: 88px; height: 2px;
+  margin-left: -44px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  transform: scaleX(0);
+  transform-origin: 50% 50%;
+  opacity: 0;
+  transition: transform .30s cubic-bezier(.16,.84,.28,1), opacity .30s var(--ease);
+  pointer-events: none;
+}
+#lyrics .ly-line.active::after {
+  transform: scaleX(1);
+  opacity: 1;
+}
+/* ★ 退场 .18s **比**入场 .30s 快（R7：任一时刻只有 ≤1 行在展开光条）——
+   旧条 .18s 先收、新条 .30s 再展 → 永远只有一条在长 ✓ */
+#lyrics .ly-line.past::after {
+  transition: transform .18s cubic-bezier(.16,.84,.28,1), opacity .18s var(--ease);
+}
+/* ── 翻阅态（用户正在自己翻歌词）──────────────────────────────
+   ★ 为什么不用 :has(.ly-resume.show)：
+     ① 性能 —— :has() 每帧重算匹配（面板里有几百行 .ly-line）；
+     ② 语义 —— 药丸出现 ≠ 正在翻阅（药丸可能因别的原因出现）；
+     ③ 可测性 —— R15/R16 要能直接断言一个类名，:has() 的判定
+       依赖「药丸在不在」这个间接信号。
+   → 改用显式类 .ly-browsing，由 js/app.js 的
+     markLyricBrowsing() 加、clearLyricHold() 摘。
+   ★ 当前行只降一档（光条 .35 实心），颜色与字号都不动 ——
+     用户还需要知道「现在唱到哪一句」。 */
+#lyrics.ly-browsing .ly-line.active::after { opacity: .35; }
+#lyrics.ly-browsing .ly-line:not(.active):not(.preview):not(.plain):hover {
+  color: var(--text); opacity: 1;
+  transform: scale(1.015);
+  /* 底纹 text @ 4%：再给一个「你正在读这一行」的提示。
+     用径向渐变而不是纯色块 —— 纯色块会是一条 560px 宽的横条，太重。 */
+  background-image: radial-gradient(ellipse 70% 130% at 50% 50%,
+    color-mix(in srgb, var(--text) 5%, transparent), transparent 72%);
+}
+/* ── 无障碍：歌词状态（v2.5.7）────────────────────────────
+   ★ 放在状态规则之后：媒体查询里的选择器与状态规则同权重时，
+     后写的赢 —— 放前面会被后面的状态规则盖掉（等于没写）。
+   ★ 保留 color / opacity 过渡（颜色变化不引发前庭反应），
+     去掉 transform（位移与缩放都撤掉）；
+   ★ 光条不做展开动画 —— 瞬时出现（scaleX(1) 直接到位）。 */
+@media (prefers-reduced-motion: reduce) {
+  /* 保留 color / opacity 过渡（颜色变化不引发前庭反应），
+     去掉 transform —— 位移与缩放都撤掉。
+     ★ 用 !important：翻阅态那条规则的权重比这里高，
+       不用 !important 的话「翻阅时放大 1.015 倍」会漏过去。 */
+  #lyrics .ly-line,
+  #lyrics .ly-line.active,
+  #lyrics .ly-line.past,
+  #lyrics .ly-line.ahead,
+  #lyrics .ly-line.preview,
+  #lyrics .ly-line:hover {
+    transition: color .20s var(--ease), opacity .20s var(--ease) !important;
+    transform: none !important;
+  }
+  /* 光条不做展开动画 —— 瞬时出现（scaleX(1) 直接到位）。
+     transform:none 让它就是满宽；opacity 仍然只由 .active 给。 */
+  #lyrics .ly-line::after {
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+/* ── 暂停态 ──────────────────────────────────────────────────
+   ★ 歌确实停在这一句，所以当前行保留高亮；但光条与呼吸要收敛 ——
+     否则「暂停」和「翻阅」两套视觉会打架，看不出到底是哪一种。 */
+/* ★ 暂停态光条：**分段虚线**形态（R16：暂停 vs 翻阅必须可区分）——
+   翻阅态是实心 .35，暂停态是虚线 .60：形态不同，不只差透明度。
+   ★ repeating-linear-gradient 覆盖了基础 ::after 的实心渐变 ——
+     这正是想要的：暂停时形态改变，一眼看出「歌停了」。 */
+body:not(.is-playing) #lyrics .ly-line.active::after {
+  background: repeating-linear-gradient(90deg,
+    var(--accent) 0 6px, transparent 6px 12px);
+  opacity: .6;
+}
+/* 背景的 CSS 动画在暂停时也照常跑（CSS 动画不受 JS rAF 控制）——
+   ★ 新皮肤统一在暂停时冻结：画面「停住」是用户最直接的暂停信号。
+     aurora / pulse 也一并纳入（低风险、体验更一致）。 */
+body:not(.is-playing) .ly-bg.lb-aurora::before,
+body:not(.is-playing) .ly-bg.lb-pulse::before,
+body:not(.is-playing) .ly-bg.lb-pulse::after,
+body:not(.is-playing) .ly-bg.lb-prism::before,
+body:not(.is-playing) .ly-bg.lb-prism::after,
+body:not(.is-playing) .ly-bg.lb-mesh::before,
+body:not(.is-playing) .ly-bg.lb-mesh::after,
+body:not(.is-playing) .ly-bg.lb-focus::before,
+body:not(.is-playing) .ly-bg.lb-focus::after,
+body:not(.is-playing) .ly-bg.lb-dots::before,
+body:not(.is-playing) .ly-bg.lb-dots::after,
+body:not(.is-playing) .ly-bg.lb-seigaiha::before,
+body:not(.is-playing) .ly-bg.lb-contour::before,
+body:not(.is-playing) .ly-bg.lb-contour::after { animation-play-state: paused; }
+
+/* ── 歌词文字风格（v2.5.8，借 JIZURA 的「文字の加工」词汇）──────
+   设置键 lyricFx（存档里），落在 <html data-lyfx> 上，CSS 按属性分流。
+   '' 不写属性 = 标准（现状的样子）。三条规则都只动「正在唱」那一行，
+   且都**不参与布局**（text-shadow / -webkit-text-stroke / background-clip
+   都不改变行盒）—— 行高补偿 1.3983 的零抖动前提不受影响。
+   ★ 全部挂 #lyrics 作用域：迷你窗共用这份 style.css，
+     小窗歌词不跟着主窗的文字风格走。
+   ★ 颜色一律 color-mix 从主题令牌派生 —— 不写裸色值
+     （:root 之外裸色值会被静态闸判红），换主题自动跟随。 */
+
+/* 霓虹管：三层发光（近/中/远）。层多了在浅色主题里会糊成一团，
+   三层刚好是「看得出发光」和「看得清字」的平衡点。 */
+html[data-lyfx="neon"] #lyrics .ly-line.active {
+  text-shadow:
+    0 0 5px  color-mix(in srgb, var(--accent) 60%, transparent),
+    0 0 16px color-mix(in srgb, var(--accent) 38%, transparent),
+    0 0 34px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+/* 袋文字（描边）：笔画描 accent、字芯几乎透明 —— 字形本身成为视觉。
+   光条（::after）保持实心 accent，跟描边一个颜色，整体才像一套。 */
+html[data-lyfx="outline"] #lyrics .ly-line.active {
+  -webkit-text-stroke: 1.1px var(--accent);
+  color: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+/* 整句填色使用音频时钟，逐字时间轴有独立的高亮规则。 */
+html[data-lyfx="karaoke"] #lyrics .ly-line.active:not(.ly-word-timed) {
+  width: fit-content;
+  background-image: linear-gradient(90deg, var(--accent) 0 calc(var(--ly-k, 0) * 100%),
+    var(--text-2) calc(var(--ly-k, 0) * 100%));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* 影分身（JIZURA 的「多重影/長い影」）：字往右下错位叠出两层影子，
+   复古立体字的样子。影子用 accent 的两档深浅 —— 换主题自动跟随。 */
+html[data-lyfx="shadow"] #lyrics .ly-line.active {
+  text-shadow:
+    2px 2px 0 color-mix(in srgb, var(--accent) 38%, transparent),
+    4px 4px 0 color-mix(in srgb, var(--accent) 20%, transparent),
+    7px 7px 0 color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+/* 荧光笔（JIZURA 的「マーカー」）：当前句底下压一道高亮衬底，
+   像用荧光笔划过。衬底走 accent 的低档透明度 —— 不抢字色。
+   ★ 只铺「字身高度」那一段（上下各留 12% 透出底色），
+     整行一条横带比逐字块更像真的笔迹。 */
+html[data-lyfx="marker"] #lyrics .ly-line.active {
+  background-image: linear-gradient(180deg,
+    transparent 0 12%,
+    color-mix(in srgb, var(--accent) 18%, transparent) 12% 88%,
+    transparent 88% 100%);
+}
+.ly-empty { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--text-3); }
+.ly-empty b { font-size: calc(13px * var(--ui-scale)); font-weight: 600; color: var(--text-2); }
+.ly-empty span { font-size: calc(12px * var(--ui-scale)); }
+/* 空态给一条 accent 低 α 的短横线做视觉锚点 —— 大片空白看着像加载失败。 */
+#lyrics .ly-empty::before {
+  content: "";
+  width: 30px; height: 2px; margin-bottom: 2px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+/* ============================================================
+   设置面板
+   ============================================================ */
+
+#settings {
+  position: absolute; inset: 0; z-index: 31;
+  background: var(--bg);
+  display: flex; flex-direction: column;
+  transform: translateY(100%);
+  transition: transform .28s var(--ease);
+}
+#settings.open { transform: none; }
+.set-head {
+  height: 48px; flex: 0 0 auto; display: flex; align-items: center; gap: 10px;
+  padding: 0 12px 0 18px; border-bottom: 1px solid var(--line);
+}
+.set-head h2 { font-size: calc(13px * var(--ui-scale)); font-weight: 600; flex: 1 1 auto; }
+.set-body { flex: 1 1 auto; overflow-y: auto; padding: 18px; }
+.set-body::-webkit-scrollbar { width: 10px; }
+
+/* ── 设置页顶部的分类切换（v2.5.3）──────────────────────────────
+   13 个组平铺一屏要滚很久；现在收成 6 个二级分类。
+   ★ 分类条**放在滚动区外面**（.set-body 的兄弟节点）——
+     放里面就得靠 sticky，而 sticky 盖在内容上时，
+     第一组正好被压在下面（滚到顶就露头，越滚越明显）。
+     放在外面它永远在顶部，且不占内容的滚动空间。 */
+.set-tabs {
+  flex: 0 0 auto; padding: 12px 18px 8px;
+  border-bottom: 1px solid var(--line);
+}
+.set-tabs-row {
+  display: flex; gap: 4px; max-width: 620px; margin: 0 auto;
+}
+.set-tab {
+  flex: 0 0 auto; padding: 5px 12px;
+  border: 0; border-radius: var(--radius-sm);
+  background: transparent; color: var(--text-3);
+  font-family: inherit; font-size: calc(12px * var(--ui-scale)); font-weight: 500;
+  cursor: pointer; transition: color .13s var(--ease), background .13s var(--ease);
+}
+.set-tab:hover { color: var(--text-2); }
+.set-tab.on { background: var(--bg-tint); color: var(--text); box-shadow: var(--shadow-sm); }
+.set-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.set-group { max-width: 620px; margin: 0 auto 20px; }
+.set-group > h3 {
+  font-size: calc(11px * var(--ui-scale)); font-weight: 600; color: var(--text-3);
+  letter-spacing: .07em; text-transform: uppercase;
+  margin-bottom: 8px; padding-left: 2px;
+}
+.set-card {
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: var(--radius); overflow: hidden;
+}
+.set-row {
+  display: flex; align-items: center; gap: 14px;
+  padding: 11px 14px; border-bottom: 1px solid var(--line-soft);
+}
+.set-row:last-child { border-bottom: 0; }
+.set-label { flex: 1 1 auto; min-width: 0; }
+/* ★ v2.5.6：b 从 block 改成 **inline-block** ——
+   block 的盒子会撑满整行，于是「设置名右边那片空白」在几何上**也在 b 里面**
+   （命中测试落在 b 上），热区再怎么收窄都收不掉。
+   改成 inline-block 之后，b 的盒子就贴着**文字**本身 ——
+     · 空白处的命中目标是 .set-label（不是 b）⇒ 气泡不弹（用户要的就是这个）；
+     · 气泡的定位锚点也跟着贴到文字下面（以前量的是整行）。
+   为什么以前是 block：为了让设置名自己占一行（说明文字在它下面那行）。
+   inline-block 一样占一行（后面的 span 是 block，会另起一行），
+   观感不变 —— 变的只是盒子的宽度。 */
+.set-label b { display: inline-block; font-size: calc(12.5px * var(--ui-scale)); font-weight: 500; }
+.set-label span { display: block; font-size: calc(11.5px * var(--ui-scale)); color: var(--text-3); margin-top: 1px; }
+
+/* ── 设置项的说明气泡（v2.5.3）──────────────────────────────────
+   用户原话：「设置的具体说明内容改成鼠标悬停显示，正常情况下只有设置名称」。
+
+   说明文字**没有删**，它躲在 .set-tip-src 里（display:none），
+   鼠标停在设置名上时由 app.js 搬进气泡显示。
+   ★ 为什么不直接把说明写进 data-tip 属性里：
+     说明里有 <b> / <br>（富文本），而属性存的是**字符串**——
+     塞进 innerHTML 时用户数据（${esc(当前播放组名)}）里一个 &lt;
+     会被浏览器先解码回 <，就变成了真标签（能注入）。
+     走 DOM 的 span.innerHTML 则始终是「已转义的文本」，安全。 */
+.set-label > span.set-tip-src { display: none; }
+/* 有说明的设置名给一点点提示：有下划线、鼠标是 help
+   ★ v2.5.6：help 鼠标**只给设置名那块文字** ——
+     以前整行都是 help 指针（因为 :hover 挂在 .set-label 上），
+     而整行里只有左边一小段是真名字。用户看到「整行都是可点的」，
+     悬停空白处却什么都不发生（或弹出提示）就更容易困惑。
+   ★ 高亮同理：跟着**文字**走，不跟着整行走。 */
+.set-label:has(> span.set-tip-src) > b { cursor: help; text-decoration: underline dotted var(--line-strong); text-underline-offset: 3px; }
+.set-label:has(> span.set-tip-src) > b:hover { color: var(--text); text-decoration-color: var(--accent); }
+
+#setTip {
+  position: fixed; z-index: 45; left: 0; top: 0;
+  max-width: 320px; padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--ink-a5); color: var(--on-ink-a2);
+  font-size: calc(11.5px * var(--ui-scale)); line-height: 1.55;
+  box-shadow: var(--shadow-lg);
+  word-break: break-word;
+  opacity: 0; visibility: hidden; pointer-events: none;
+  transition: opacity .13s var(--ease);
+}
+#setTip.on { opacity: 1; visibility: visible; }
+#setTip b { color: var(--on-ink-a1); font-weight: 600; }
+#setTip .tip-src { display: none; }
+.set-ctl { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; }
+
+/* ══════════════ 图形均衡器（v2.0.5）══════════════
+   十根竖着的滑杆。竖排用 writing-mode 而不是 transform:rotate() ——
+   旋转会让原生滑杆的点击热区跟着错位（Chromium 里命中测试仍按未旋转的
+   盒子算），症状是"拖不到预期的位置"。
+   direction:rtl 把「值大在顶上」翻转成「+12 在上」——
+   range 的原生方向是"值大在右"，竖过来之后就成了"值大在下"，
+   而均衡器的惯例是上正下负。 */
+.eq-wrap { position: relative; padding: 2px 0 0; }
+.eq-cols { display: flex; gap: 4px; align-items: flex-end; }
+.eq-col { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.eq-val {
+  font-size: calc(10.5px * var(--ui-scale)); color: var(--text-2);
+  min-width: 26px; text-align: center; font-variant-numeric: tabular-nums;
+}
+.eq-hz {
+  font-size: calc(10px * var(--ui-scale)); color: var(--text-3);
+  min-width: 30px; text-align: center;
+}
+.eq-range {
+  writing-mode: vertical-lr;
+  direction: rtl;
+  width: 22px;
+  height: 116px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+/* 中线（0dB）：滑杆是竖的，得自己画一条参考线，否则
+   "0 在哪"只能靠拖到中间去试。 */
+.eq-zero {
+  position: absolute;
+  left: 0; right: 0;
+  /* 滑杆高 116px，值域 ±12，0 在正中偏上 0 —— 用 50% 即可，
+     上下留白由 padding 控制。 */
+  top: 60px;
+  height: 1px;
+  background: var(--line-strong);
+  pointer-events: none;
+  opacity: .6;
+}
+.eq-ok { color: var(--accent); }
+/* 不用 var(--warn, #c2703a) 这种带兜底值的写法：
+   --warn 已经在 :root 里声明了（line 42），兜底既多余，
+   又是一处裸色值 —— 主题切换时它不跟着变，用户会看到"警告色永远是那个橘"。 */
+.eq-bad { color: var(--warn); }
+.set-ctl-wide { flex: 1 1 auto; width: 100%; }
+.set-row-eq { padding-top: 4px; padding-bottom: 4px; }
+
+.switch {
+  width: 38px; height: 22px; border-radius: 11px; background: var(--line-strong);
+  position: relative; transition: background .18s var(--ease); flex: 0 0 auto;
+}
+.switch::after {
+  content: ''; position: absolute; top: 2px; left: 2px;
+  width: 18px; height: 18px; border-radius: 50%;
+  background: var(--surface-white); box-shadow: var(--shadow-sm);
+  transition: transform .18s var(--ease);
+}
+.switch.on { background: var(--accent); }
+.switch.on::after { transform: translateX(16px); }
+
+select.input-sel {
+  height: 30px; padding: 0 26px 0 10px; border-radius: var(--radius-sm);
+  border: 1px solid var(--line); background: var(--panel-2);
+  font-size: calc(12.5px * var(--ui-scale)); outline: none; cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238d9591' stroke-width='2.4' stroke-linecap='round'><path d='M6 9l6 6 6-6'/></svg>");
+  background-repeat: no-repeat; background-position: right 7px center; background-size: 13px;
+  transition: border-color .13s;
+}
+select.input-sel:hover { border-color: var(--line-strong); }
+select.input-sel:focus { border-color: var(--accent); }
+
+.seg { display: inline-flex; background: var(--bg-tint); border-radius: var(--radius-sm); padding: 2px; gap: 2px; }
+.seg button {
+  padding: 5px 11px; border-radius: 5px; font-size: calc(12px * var(--ui-scale)); font-weight: 500;
+  /* 原来用 --text-2，在暮色 / 夜樱这种深色主题里和 --bg-tint 对比度偏低，
+     未选中态的文字看起来发灰。改用 --text：未选中也要一眼能读。 */
+  color: var(--text); transition: all .13s var(--ease);
+}
+.seg button:hover { color: var(--text); }
+.seg button.active { background: var(--panel); color: var(--text); box-shadow: var(--shadow-sm); }
+
+/* ── 可折叠的设置分组 ──
+   「字号」这类平时不用动、想起来才调一下的东西，收起来能让设置页短很多。
+   标题做成 button（不是 h3 外面套一层）—— 键盘 Tab 能聚焦、回车就能开合。 */
+.set-fold {
+  display: flex; align-items: center; gap: 7px; width: 100%;
+  background: none; border: 0; margin: 0; padding: 0 2px 8px;
+  cursor: pointer; font: inherit; color: inherit; text-align: left;
+}
+.set-fold h3 {
+  font-size: calc(11px * var(--ui-scale)); font-weight: 600; color: var(--text-3);
+  letter-spacing: .07em; text-transform: uppercase; margin: 0;
+}
+.set-fold .car {
+  width: 13px; height: 13px; flex: 0 0 auto; color: var(--text-3);
+  transition: transform .18s var(--ease);
+}
+.set-fold.closed .car { transform: rotate(-90deg); }
+.set-fold-hint { font-size: calc(10.5px * var(--ui-scale)); color: var(--text-3); margin-left: auto; }
+.set-fold:hover h3, .set-fold:hover .car { color: var(--text-2); }
+
+/* ── 设置里的滑杆 + 读数 ──
+   浏览器默认的 range 在深色主题下是浅色轨道，和面板撞在一起，
+   所以外观自己画：轨道用主题线条色，圆钮用 --surface-white
+   （它在两套配色里都是「白点」，见 theme-tokens.js 的推导规则）。 */
+.set-range { gap: 10px; }
+.set-range input[type="range"] {
+  appearance: none; -webkit-appearance: none;
+  width: 150px; height: 4px; border-radius: 2px;
+  background: var(--line-strong); outline: none; cursor: pointer;
+}
+.set-range input[type="range"]::-webkit-slider-thumb {
+  appearance: none; -webkit-appearance: none;
+  width: 13px; height: 13px; border-radius: 50%;
+  background: var(--surface-white); border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-sm);
+}
+.set-range input[type="range"]:hover { background: var(--scroll-hi); }
+.set-range em {
+  font-style: normal; font-size: calc(11.5px * var(--ui-scale)); color: var(--text-2);
+  min-width: 46px; text-align: right; font-variant-numeric: tabular-nums;
+}
+
+/* ── 设置页的取色器 / 令牌行 / 小窗方块预览，v1.9.0 整块删掉了 ──
+   这些样式（.tok-bar / .tok-group / .tok-row / .tok-ctl / .tok-alpha /
+   .tok-read / .tok-raw / .mini-art-ctl / .mini-art-thumb）只服务设置页里
+   那两个配色大类。配色编辑搬去主题工坊之后它们再也没有使用者，
+   而工坊的界面样式是**内联在 theme-studio.html 自己的 <style> 里**的
+   （它是一扇独立窗口，不该和主窗口共用这份文件）—— 所以这里没有可搬的，
+   删干净就是对的。 */
+
+.folder-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 14px; border-bottom: 1px solid var(--line-soft);
+}
+.folder-item:last-child { border-bottom: 0; }
+.folder-item .f-ico { width: 16px; height: 16px; color: var(--text-3); flex: 0 0 auto; }
+.folder-item .f-path {
+  flex: 1 1 auto; font-size: calc(12px * var(--ui-scale)); overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; direction: rtl; text-align: left;
+}
+.folder-item .f-path.missing { color: var(--text-3); text-decoration: line-through; }
+.folder-item .f-n { font-size: calc(11px * var(--ui-scale)); color: var(--text-3); flex: 0 0 auto; }
+
+.kbd {
+  display: inline-block; min-width: 20px; padding: 1px 5px;
+  border: 1px solid var(--line-strong); border-bottom-width: 2px;
+  border-radius: 4px; background: var(--panel-2);
+  font-size: calc(10.5px * var(--ui-scale)); font-family: ui-monospace, Consolas, monospace;
+  color: var(--text-2); text-align: center;
+}
+.about-box { font-size: calc(12px * var(--ui-scale)); color: var(--text-2); line-height: 1.8; }
+.about-box code {
+  font-family: ui-monospace, Consolas, monospace; font-size: calc(11px * var(--ui-scale));
+  background: var(--bg-tint); padding: 1px 5px; border-radius: 4px;
+}
+
+/* —— 主题选择网格 ——
+
+   卡片上的色块必须用「行内样式 + 主题自己的 token」，不能走 CSS 变量。
+   因为 CSS 变量此刻已经被「当前主题」覆写了，用它渲染的话所有卡片
+   都会长成当前主题的样子 —— 那就完全看不出区别了。 */
+.theme-grid {
+  display: grid; gap: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(122px, 1fr));
+}
+.theme-card-wrap { position: relative; }
+
+.theme-card {
+  display: block; width: 100%; text-align: left;
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 8px;
+  transition: border-color .14s var(--ease), box-shadow .14s var(--ease),
+              transform .14s var(--ease);
+}
+.theme-card:hover { border-color: var(--line-strong); transform: translateY(-1px); }
+.theme-card.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft, var(--accent-glow)); }
+
+/* 缩略图：一小块「面板 + 四个色点」，够认出配色就够了 */
+.tc-swatch {
+  display: flex; gap: 3px; align-items: flex-end;
+  height: 34px; padding: 5px; border-radius: var(--radius-sm);
+  border: 1px solid var(--line); overflow: hidden;
+}
+.tc-swatch i {
+  display: block; flex: 1 1 auto; height: 100%;
+  border-radius: 2.5px;
+}
+/* 第一个色点代表主色，给它高一点，视觉上有主次 */
+.tc-swatch i:first-child { height: 74%; }
+
+.tc-name {
+  display: block; margin-top: 7px;
+  font-size: calc(12px * var(--ui-scale)); font-weight: 500; color: var(--text);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.tc-tag {
+  display: flex; align-items: center; gap: 5px; margin-top: 1px;
+  font-size: calc(10.5px * var(--ui-scale)); color: var(--text-3);
+}
+/* 「带了几张自定义图」的小标 —— 只有配了图的主题才出现 */
+.tc-img {
+  display: inline-flex; align-items: center; flex: 0 0 auto;
+  padding: 0 5px; border-radius: 7px; line-height: 14px;
+  background: var(--accent-soft); color: var(--accent);
+  font-size: calc(9.5px * var(--ui-scale)); font-weight: 600; white-space: nowrap;
+}
+.tc-on {
+  position: absolute; right: 6px; bottom: 20px;
+  width: 16px; height: 16px; border-radius: 50%;
+  background: var(--accent); color: var(--on-accent);
+  display: flex; align-items: center; justify-content: center;
+}
+.tc-on svg { width: 10px; height: 10px; }
+
+/* 卡片右上角的「⋯」：不占位，悬停才显形，避免网格看起来乱 */
+.tc-more {
+  position: absolute; top: 4px; right: 4px;
+  width: 20px; height: 20px; border-radius: 5px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--glass); color: var(--text-2);
+  opacity: 0; transition: opacity .13s var(--ease), background .13s var(--ease);
+  backdrop-filter: blur(2px);
+}
+.tc-more svg { width: 13px; height: 13px; }
+.theme-card-wrap:hover .tc-more { opacity: 1; }
+.tc-more:hover { background: var(--panel); color: var(--text); }
+
+/* 网格下方的操作条 */
+.theme-actions {
+  display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px;
+}
+.theme-hint {
+  font-size: calc(11.5px * var(--ui-scale)); color: var(--text-3); line-height: 1.65; margin-top: 8px;
+}
+.theme-hint b { color: var(--text-2); font-weight: 500; }
+
+/* ============================================================
+   浮层 / 提示
+   ============================================================ */
+
+#toasts {
+  position: fixed; bottom: calc(var(--nowbar-h) + 14px); left: 50%;
+  transform: translateX(-50%);
+  z-index: 300; display: flex; flex-direction: column-reverse; gap: 8px;
+  align-items: center; pointer-events: none;
+}
+
+/* 批量补封面/歌词的进度条。
+   贴在播放条上方、偏右，不挡中间的操作区；只在跑着的时候出现。
+   pointer-events 开着是因为上面有个「停止」要能点。 */
+#metaBar {
+  position: fixed;
+  right: 16px;
+  bottom: calc(var(--nowbar-h) + 14px);
+  z-index: 300;
+  display: none;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: var(--ink-a5);
+  color: var(--on-accent);
+  font-size: calc(12px * var(--ui-scale));
+  box-shadow: var(--shadow-lg);
+  max-width: min(420px, calc(100vw - 32px));
+}
+#metaBar.on { display: flex; }
+#metaBar .mb-text {
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+#metaBar .mb-track {
+  flex: 1 1 auto; min-width: 64px; height: 4px; border-radius: 2px;
+  background: var(--on-ink-soft); overflow: hidden;
+}
+#metaBar .mb-fill {
+  height: 100%; width: 0; border-radius: 2px;
+  background: var(--on-accent);
+  transition: width .18s var(--ease);
+}
+#metaBar .mb-stop {
+  flex: 0 0 auto; padding: 3px 10px; border-radius: 10px;
+  background: var(--on-ink-soft); color: var(--on-accent);
+  font-size: calc(12px * var(--ui-scale)); cursor: pointer;
+}
+#metaBar .mb-stop:hover { background: var(--on-ink-soft-2); }
+/* 迷你模式下主窗口是藏着的，这条自然也不会露出来 */
+.toast {
+  display: flex; align-items: center; gap: 9px;
+  padding: 9px 15px; border-radius: 20px;
+  /* 用户反馈：深色主题下 toast 背板太透、字太暗，看不清。
+     改成「半透明黑底 + 毛玻璃 + 白字」：--ink-a5 在深浅主题下都是
+     半透黑/深浮层，--on-ink-a2 默认就是半透白字，不需要裸色值。 */
+  background: var(--ink-a5);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: var(--on-ink-a2);
+  font-size: calc(12.5px * var(--ui-scale)); font-weight: 450;
+  box-shadow: var(--shadow-lg);
+  animation: toastIn .22s var(--ease);
+  max-width: 460px;
+}
+.toast.out { animation: toastOut .22s var(--ease) forwards; }
+.toast svg { width: 15px; height: 15px; flex: 0 0 auto; }
+.toast .t-undo {
+  margin-left: 4px; padding: 3px 10px; border-radius: 12px;
+  background: var(--on-ink-soft); color: var(--on-ink-a2); font-size: calc(12px * var(--ui-scale));
+  pointer-events: auto;
+}
+.toast .t-undo:hover { background: var(--on-ink-soft-2); }
+@keyframes toastIn  { from { opacity: 0; transform: translateY(10px) scale(.95); } }
+@keyframes toastOut { to   { opacity: 0; transform: translateY(6px) scale(.97); } }
+
+#overlay {
+  position: fixed; inset: 0; z-index: 150;
+  background: var(--glass);
+  backdrop-filter: blur(3px);
+  display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+}
+#overlay.on { display: flex; }
+.spinner {
+  width: 30px; height: 30px; border-radius: 50%;
+  border: 2.5px solid var(--line); border-top-color: var(--accent);
+  animation: spin .7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+#overlay .o-text { font-size: calc(13px * var(--ui-scale)); color: var(--text-2); font-weight: 500; }
+#overlay .o-sub { font-size: calc(11.5px * var(--ui-scale)); color: var(--text-3); margin-top: -8px; font-variant-numeric: tabular-nums; }
+
+/* ── 全屏播放视图（v2.3.2：真全屏 + 播放条从底边滑出）──────────────
+   v2.3.1 那版只是把侧栏/顶栏变透明（假全屏：窗口还有边框、还压在任务栏上）。
+   现在窗口层面走 setFullScreen（见 electron-main.js 的 anp:winSetFull），
+   这一段只管**布局**。三个 class 各管一件事，别合并：
+
+     body.fs-lyrics  窗口进了真全屏 → 隐藏侧栏/顶栏/队列，整屏给歌词
+     body.fs-bar-up   播放条此刻要露出来 ← 由鼠标 y 决定（js/app.js）
+     （热区本身不需要元素）底部 6px 由 fsBarShouldShow 按坐标判定
+
+   ★ 播放条为什么必须用 transform 而不是 display:none：
+     display:none 是**瞬间消失**，一点过渡都没有 —— 用户要的「慢慢向上展开」
+     根本没法做。收起时也不能用 `bottom: -92px` 之类：那样元素虽然移出屏幕，
+     仍然**在文档流里、仍然能吃到点击**（MEMORY 里那个 0 宽滑杆的坑同一个家族）。
+     正确做法是 transform 移出去 + pointer-events:none 明确关掉命中。 */
+body.fs-lyrics #app {
+  /* 侧栏列收成 0，队列列**必须保留 auto** —— 写死 0 的话，
+     用户在全屏里按 Ctrl+Q 开队列，面板宽度是 0，看起来像「按钮坏了」。
+     没开队列时它本来就是 0 宽，歌词自然占满。 */
+  grid-template-columns: 0 1fr auto;
+  /* 顶栏和播放条这两行都收掉：窗口已经全屏了，
+     留 56px 空顶 + 92px 空底就是白白浪费两屏歌词。
+     ⚠️ 这三行必须**写全**，grid 每行都得把所有列填满 ——
+       少写一列会让 nowbar 那一行自己缩一格（见 MEMORY「grid 每行填满」）。 */
+  grid-template-rows: 0 1fr 0;
+}
+/* 侧栏/顶栏在全屏里**彻底移出布局**（display:none），不只是变透明。
+   v2.3.2 原来是 opacity:0 + pointer-events:none —— 探针实测那样写时
+   `.sidebar-foot` 在全屏态仍然是 20px 宽、113px 高、**溢出到主区域 2240px²**
+   （footOverflowsMain=2240），而且它还在抢点击（只是被 pointer-events 挡住）。
+   ⚠️ 为什么 opacity 不够：元素还在文档流里，还占着宽度，还会被
+      getBoundingClientRect 量到 —— 用户截图里「侧栏那块糊在主区域上」
+      就是这个。真正「消失」只有 display:none 一个写法。 */
+body.fs-lyrics #sidebar { display: none; }
+/* 顶栏在真全屏下**整条隐藏**（display:none）—— 包括右上角那三颗窗口按钮。
+   ★ 这里踩过一个坑：先前试的是把顶栏留在渲染树里、只把 .win-controls
+     用 position:fixed 捞到右上角捞出来单放（v2.3.4）。
+     那样**祖先不渲染时后代一律救不回来**，.win-controls 实测是 0x0；
+     而保着顶栏只为了捞三颗按钮，等于在「隐藏的顶栏」上又加了一层外挂 ——
+     用户直接指出「还是单独做了一层」。
+   → 现在的做法：顶栏彻底藏掉，全屏的退出口**内嵌在播放条本来就有的一颗按钮**
+     （#fsBtn，全屏时图标/title 变「退出全屏」）。不新增元素、不新增图层。
+   ⚠️ 那个「祖先 display:none 后代 position:fixed 无效」的知识仍然有效，
+     只是不再拿它当方案 —— 它是踩过的坑，不是可抄的答案。 */
+body.fs-lyrics #header { display: none; }
+
+/* 播放条脱离 grid，浮在整个屏幕最底下。
+   ★ 为什么不留在 grid 里（v2.3.1 那版的做法）：
+     grid 第三行是 1fr 的话，播放条永远占着 92px —— 收起时底下空一块，
+     而 row 高 0 时 grid item 的高度又由内容撑开，会把上面挤出一个洞。
+     固定定位是唯一能让它「彻底不在布局里」的做法。
+     副作用是好的：横贯整个屏幕宽度（原来只有侧栏右边那么宽）。 */
+body.fs-lyrics #nowbar {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  z-index: 40;
+  /* ★ 高度必须**显式钉住**，不能指望 grid 给。
+     探针实测（1220 宽窗口，全屏布局态）：不钉的话 nowbar 只有 **58px**，
+     而普通态是 92px —— 因为普通态高度来自 #app 那一行
+     `var(--nowbar-h)`，一旦 position:fixed 脱离 grid，那一行就管不到它了，
+     高度塌成「内容高」（封面 56 + 边框 1）。
+     后果实测：npArt bottom = 697 = 视口高，**封面直接贴屏幕最底边**，
+     播放条内三块（np-info / np-center / np-right）全部比普通态矮一圈。
+     ⚠️ 别改成 `height: auto` 或干脆不写 —— 现在这个写法就是 bug 的成因。 */
+  height: var(--nowbar-h);
+  box-sizing: border-box;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+  /* 收起态：整条往下滑出屏幕外。translateY(100%) 是「自身高度」，
+     所以不管 --nowbar-h 以后调成多少都刚好滑干净，不用写死像素。 */
+  transform: translateY(100%);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform .28s var(--ease), opacity .2s var(--ease);
+  will-change: transform;
+}
+/* 展开态：从底部慢慢升起来。transition 写在上一条就够了，
+   这里**不能再写一份** —— 写在展开态上会让「退全屏」也带 0.28s 延迟
+   （class 摘掉时 transition 定义跟着消失，收起就变成瞬移了）。 */
+body.fs-lyrics.fs-bar-up #nowbar {
+  transform: none;
+  opacity: 1;
+  pointer-events: auto;
+}
+/* 底边热区的一点点提示：全屏时在屏幕最下沿画一条极淡的线，
+   让用户知道「下面还有东西」。不是交互区，纯视觉暗示 ——
+   真要一个可 hover 的元素反而会挡住歌词点击。 */
+body.fs-lyrics::after {
+  content: '';
+  position: fixed; left: 50%; bottom: 0; width: 76px; height: 3px;
+  transform: translateX(-50%);
+  background: var(--text-3); opacity: .28; border-radius: 2px 2px 0 0;
+  pointer-events: none; z-index: 21;
+  transition: opacity .2s var(--ease);
+}
+body.fs-lyrics.fs-bar-up::after { opacity: 0; }
+
+/* v2.3.5：全屏的退出口 = 播放条右侧**本来就有**的那颗全屏键（#fsBtn）。
+   v2.3.2 是另做一颗 #fsExitBtn（position:fixed 的悬空胶囊）；
+   v2.3.3 改成复用顶栏的「最大化」；v2.3.4 又把整组 .win-controls fixed 到右上角 ——
+   用户两次都指出「还是单独做了一层」，因为顶栏在全屏里整体是藏的，
+   从里面捞元素出来单放本质还是外挂。
+   → 现在的形状：**不加元素、不加图层、不加 z-index**，就让这一颗在两个方向之间换语义。
+     图标切换纯 CSS（由 body.fs-lyrics 驱动），title/aria 由 js 的
+     syncFsExitAffordance 统一改，两边都以 body.class 这一个信号为准。 */
+#fsBtn .ic-fs-exit { display: none; }
+body.fs-lyrics #fsBtn .ic-fs-enter { display: none; }
+body.fs-lyrics #fsBtn .ic-fs-exit { display: block; }
+/* 全屏下这一颗是退出全屏的唯一入口，给它一点常驻的底色提示它此刻有语义变化。
+   只改字重/颜色，不加背景 —— 保持它「就是那颗普通 icon-btn」的身份。 */
+body.fs-lyrics #fsBtn { color: var(--text); }
+
+/* 非全屏时的播放条不要留 will-change / transform 的残留 */
+#nowbar { transition: transform .28s var(--ease), opacity .2s var(--ease); }
+
+.hidden { display: none !important; }
+
+/* ============================================================
+   个性化图片层
+   ------------------------------------------------------------
+   主题除颜色之外还能带四张用户自己的图：应用背景 / 侧栏底纹 /
+   播放栏底图 / 应用图标。开关是 <html> 上的 data-img-<槽位>="1"，
+   由 js/theme.js 写；图本身和它的铺法/透明度/模糊/暗化都写成
+   css 变量（--img-bg、--img-bg-size、--img-bg-opacity…）。
+   「正在播放」那块封面不在这里 —— 它是每首歌自己的，
+   在「编辑歌曲信息」里逐首换。
+
+   两个刻意的设计：
+
+   1. 所有规则都挂在开关属性下。没配图的主题（内置主题 + 绝大多数
+      自建主题）这些选择器一条都不命中 —— 界面不会多出任何图层，
+      也不会有多余的合成开销。
+   2. 这一段里没有任何裸色值。暗化是 linear-gradient 垫在图上实现的，
+      颜色由 JS 以 rgba() 变量给，所以主题换色照样能染上这些图层；
+      tools/static-check.mjs 会盯着这条规矩。
+
+   图层一律用伪元素，不改 index.html 的结构：少一处标记就少一处
+   跟播放器主结构打架的机会。
+   ============================================================ */
+
+/* —— 应用背景：铺在窗口最底层 ——
+   z-index:-1 让它压在 body/#app 的底色之下、正文之上。
+   所以配了背景图时得把 body 和 #app 的底色让开，否则图被盖死看不见。 */
+html[data-img-bg="1"] body { background: transparent; }
+html[data-img-bg="1"] #app { background: transparent; }
+html[data-img-bg="1"] body::before {
+  content: '';
+  position: fixed; inset: 0; z-index: -1;
+  pointer-events: none;
+  /* 第一层是「暗化」，第二层才是图：暗化垫在上面，实现压暗而不需要额外 DOM */
+  background-image: linear-gradient(var(--img-bg-dim), var(--img-bg-dim)), var(--img-bg);
+  background-size: cover, var(--img-bg-size);
+  background-position: center, center;
+  background-repeat: no-repeat, var(--img-bg-repeat);
+  opacity: var(--img-bg-opacity);
+  filter: blur(var(--img-bg-blur));
+  /* 稍微放大：模糊会把边缘糊掉一圈，不放大就会在四周透出底色 */
+  transform: scale(1.03);
+}
+
+/* —— 侧栏底纹 —— */
+html[data-img-sidebar="1"] #sidebar { position: relative; }
+html[data-img-sidebar="1"] #sidebar::before {
+  content: '';
+  position: absolute; inset: 0; z-index: 0;
+  pointer-events: none;
+  background-image: var(--img-sidebar);
+  background-size: var(--img-sidebar-size);
+  background-position: center;
+  background-repeat: var(--img-sidebar-repeat);
+  opacity: var(--img-sidebar-opacity);
+  filter: blur(var(--img-sidebar-blur));
+}
+/* 侧栏自己的内容（品牌区 / 导航 / 设置按钮）必须抬到图上面，否则被图盖住 */
+html[data-img-sidebar="1"] #sidebar > * { position: relative; z-index: 1; }
+
+/* —— 应用图标：替换左上角那个字块 —— */
+html[data-img-logo="1"] .brand-mark {
+  background-image: var(--img-logo);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  /* 把「N」字透明掉让图透出来；字块的尺寸 / 圆角 / 位置全部保持原样，
+     所以换成图之后品牌区不会跳一下 */
+  color: transparent;
+}
+/* 主题若把图标做成了 SVG，也一并让位给用户自己的图 */
+html[data-img-logo="1"] .brand-mark svg { display: none; }
+
+/* —— 毛玻璃融合：顶栏 / 列表表头 / 播放条 ——
+   这三条原本都是实底色，配了背景图之后就成了三条「贴上去的色带」。
+   改成半透明 + backdrop-filter：底下的图被虚化掉、
+   上面的字和控件仍然清晰 —— 内容被强调，底被融进背景。
+   只在「配了背景图」时生效：没配图的主题界面一根汗毛都不动。
+   半透明色用 color-mix 从各自的底色调出来，不写裸色值，
+   主题换色这里照样跟着变。 */
+html[data-img-bg="1"] #header {
+  background: color-mix(in srgb, var(--bg) 55%, transparent);
+  -webkit-backdrop-filter: blur(var(--frost-blur)) saturate(1.15);
+  backdrop-filter: blur(var(--frost-blur)) saturate(1.15);
+}
+html[data-img-bg="1"] .tl-head {
+  background: color-mix(in srgb, var(--bg) 55%, transparent);
+  -webkit-backdrop-filter: blur(var(--frost-blur)) saturate(1.15);
+  backdrop-filter: blur(var(--frost-blur)) saturate(1.15);
+}
+/* 播放条上控件最密，底给得稍实一点，保证小图标仍看得清 */
+html[data-img-bg="1"] #nowbar {
+  background: color-mix(in srgb, var(--panel) 66%, transparent);
+  -webkit-backdrop-filter: blur(var(--frost-blur)) saturate(1.15);
+  backdrop-filter: blur(var(--frost-blur)) saturate(1.15);
+}
+
+/* —— 播放栏底图：底部正在播放条自己的图 ——
+   它是独立槽位：想给播放条单独配一张图（比如一条横幅、一道光带），
+   就配在这里；不配的话它跟着上面的毛玻璃融进整张背景。 */
+html[data-img-nowbar="1"] #nowbar {
+  position: relative;
+  overflow: hidden;          /* 图层要往外扩一圈给模糊留料，靠这条裁齐 */
+  background: transparent;   /* 自己的图上了，实底色让开 */
+}
+html[data-img-nowbar="1"] #nowbar::before {
+  content: '';
+  position: absolute;
+  /* 往四周扩 32px：blur 会把边缘糊掉一圈，不外扩就会透出一条毛边 */
+  inset: -32px; z-index: 0;
+  pointer-events: none;
+  background-image: linear-gradient(var(--img-nowbar-dim), var(--img-nowbar-dim)), var(--img-nowbar);
+  background-size: cover, var(--img-nowbar-size);
+  background-position: center, center;
+  background-repeat: no-repeat, var(--img-nowbar-repeat);
+  opacity: var(--img-nowbar-opacity);
+  filter: blur(var(--img-nowbar-blur));
+}
+/* 播放条的内容（封面 / 曲名 / 进度 / 控件）抬到图上面，否则被图盖住 */
+html[data-img-nowbar="1"] #nowbar > * { position: relative; z-index: 1; }
+/* 自带底图时也要毛玻璃：图照旧铺满，上面再压一层半透明 + 虚化，
+   看起来是「磨砂玻璃后面的图」而不是一张贴纸，控件和字也更清楚。
+   ::after 排在 ::before 之后，天然盖在图层上；backdrop-filter 把图层虚化掉。
+   文件内容已经 z-index:1，不会被这层蒙住。 */
+html[data-img-nowbar="1"] #nowbar::after {
+  content: '';
+  position: absolute;
+  inset: 0; z-index: 0;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--panel) 45%, transparent);
+  -webkit-backdrop-filter: blur(var(--frost-blur)) saturate(1.15);
+  backdrop-filter: blur(var(--frost-blur)) saturate(1.15);
+}
+
+/* ══════════════════════════════════════════════════════════════
+   「编辑歌曲信息」弹窗 —— 逐首歌换封面 / 改标题艺人的地方。
+   原来主题里的「封面底板」是全库一张，已经挪到这里来了。
+   ══════════════════════════════════════════════════════════════ */
+
+#tinfo { position: fixed; inset: 0; z-index: 120; display: none; }
+#tinfo.open { display: block; }
+
+.ti-back {
+  position: absolute; inset: 0;
+  background: color-mix(in srgb, var(--ink-a5) 34%, transparent);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+  animation: tiFade .16s var(--ease);
+}
+
+.ti-card {
+  position: relative;
+  width: min(660px, calc(100vw - 48px));
+  max-height: calc(100vh - 72px);
+  margin: 0 auto;
+  top: 50%; transform: translateY(-50%);
+  display: flex; flex-direction: column;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+  animation: tiPop .18s var(--ease);
+}
+
+.ti-head {
+  flex: 0 0 auto;
+  display: flex; align-items: center; gap: 8px;
+  padding: 13px 14px 13px 16px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.ti-h-title { font-size: calc(13.5px * var(--ui-scale)); font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 7px; }
+.ti-h-title svg { width: 15px; height: 15px; color: var(--accent); }
+.ti-x {
+  margin-left: auto; width: 26px; height: 26px; border-radius: var(--radius-sm);
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: calc(14px * var(--ui-scale)); line-height: 1; color: var(--text-3); background: transparent;
+}
+.ti-x:hover { background: var(--ink-a2); color: var(--text); }
+
+.ti-body { flex: 1 1 auto; overflow: auto; padding: 16px; display: flex; gap: 18px; }
+.ti-left { flex: 0 0 176px; display: flex; flex-direction: column; gap: 9px; }
+.ti-right { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+
+.ti-art {
+  width: 176px; height: 176px; border-radius: var(--radius);
+  overflow: hidden; cursor: pointer; position: relative;
+  background: var(--panel-2); border: 1px solid var(--line-soft);
+  display: flex; align-items: center; justify-content: center;
+}
+.ti-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ti-art .ph { width: 100%; height: 100%; border-radius: 0; }
+/* 悬停时给一句「点一下换封面」，不然没人知道这块能点 */
+.ti-art::after {
+  content: '点击更换';
+  position: absolute; inset: auto 0 0 0;
+  padding: 6px 0; text-align: center;
+  font-size: calc(11.5px * var(--ui-scale)); font-weight: 500; color: var(--surface-white);
+  background: var(--ink-a5);
+  opacity: 0; transition: opacity .14s var(--ease);
+}
+.ti-art:hover::after { opacity: 1; }
+
+.ti-art-acts { display: flex; gap: 6px; }
+.ti-art-acts .btn { flex: 1 1 auto; justify-content: center; }
+.ti-note { font-size: calc(11px * var(--ui-scale)); color: var(--text-3); line-height: 1.5; }
+
+.ti-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; }
+.ti-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ti-field > span { font-size: calc(11px * var(--ui-scale)); font-weight: 600; color: var(--text-3); letter-spacing: .04em; }
+.ti-field input {
+  height: 30px; padding: 0 9px;
+  border: 1px solid var(--line); border-radius: var(--radius-sm);
+  background: var(--panel-2); color: var(--text); font-size: calc(12.5px * var(--ui-scale));
+  font-family: inherit; outline: none; min-width: 0;
+  transition: border-color .13s var(--ease), box-shadow .13s var(--ease);
+}
+.ti-field input:hover { border-color: var(--line-strong); }
+.ti-field input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+
+.ti-sub {
+  font-size: calc(10.5px * var(--ui-scale)); font-weight: 600; color: var(--text-3);
+  letter-spacing: .06em; text-transform: uppercase;
+  padding-top: 4px; border-top: 1px solid var(--line-soft);
+}
+.ti-rows { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; }
+.ti-row { display: flex; align-items: baseline; gap: 6px; font-size: calc(11.5px * var(--ui-scale)); min-width: 0; }
+.ti-row span { color: var(--text-3); flex: 0 0 auto; }
+.ti-row b { color: var(--text-2); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.ti-path {
+  display: flex; align-items: center; gap: 8px;
+  padding: 7px 8px 7px 9px; border-radius: var(--radius-sm);
+  background: var(--panel-2); border: 1px solid var(--line-soft);
+}
+.ti-path > span {
+  flex: 1 1 auto; min-width: 0; font-size: calc(11px * var(--ui-scale)); color: var(--text-3);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: left;
+}
+
+.ti-foot {
+  flex: 0 0 auto; display: flex; align-items: center; gap: 8px;
+  padding: 11px 14px; border-top: 1px solid var(--line-soft);
+  background: var(--panel-2);
+}
+.ti-sp { flex: 1 1 auto; }
+
+.ti-foot .btn { min-width: 66px; justify-content: center; }
+.btn.small { height: 27px; padding: 0 10px; font-size: calc(12px * var(--ui-scale)); }
+.btn.small svg { width: 13px; height: 13px; }
+
+@keyframes tiFade { from { opacity: 0 } to { opacity: 1 } }
+@keyframes tiPop { from { opacity: 0; transform: translateY(-50%) scale(.985) } to { opacity: 1; transform: translateY(-50%) scale(1) } }
+
+/* 窄窗口：封面挪到上面，横着排会挤成一团 */
+@media (max-width: 560px) {
+  .ti-body { flex-direction: column; }
+  .ti-left { flex: 0 0 auto; flex-direction: row; align-items: center; gap: 12px; }
+  .ti-art { width: 104px; height: 104px; }
+  .ti-art-acts { flex: 1 1 auto; flex-direction: column; }
+  .ti-grid, .ti-rows { grid-template-columns: 1fr; }
+}
+
+/* ═════════ 输入弹窗（替掉 window.prompt）═════════
+   新建播放组 / 重命名都是「问一句名字」这种小事，
+   用不着拉起系统级的阻塞对话框。 */
+#ask { position: fixed; inset: 0; z-index: 140; display: none; }
+#ask.open { display: block; }
+.ask-back {
+  position: absolute; inset: 0;
+  background: color-mix(in srgb, var(--ink-a5) 40%, transparent);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+  animation: tiFade .14s var(--ease);
+}
+.ask-card {
+  position: relative;
+  width: min(380px, calc(100vw - 40px));
+  margin: 0 auto; top: 50%; transform: translateY(-50%);
+  padding: 15px 16px 13px;
+  display: flex; flex-direction: column; gap: 9px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  animation: tiPop .16s var(--ease);
+}
+.ask-title { font-size: calc(13.5px * var(--ui-scale)); font-weight: 600; color: var(--text); }
+.ask-label { font-size: calc(11.5px * var(--ui-scale)); color: var(--text-3); margin-top: -4px; }
+.ask-input {
+  height: 32px; padding: 0 10px;
+  border: 1px solid var(--line); border-radius: var(--radius-sm);
+  background: var(--panel-2); color: var(--text);
+  font-size: calc(13px * var(--ui-scale)); font-family: inherit; outline: none;
+  transition: border-color .13s var(--ease), box-shadow .13s var(--ease);
+}
+.ask-input:hover { border-color: var(--line-strong); }
+.ask-input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.ask-foot { display: flex; align-items: center; gap: 8px; padding-top: 2px; }
+.ask-foot .btn { min-width: 64px; justify-content: center; }
+.smart-playlist-form { max-height: calc(100dvh - 24px); overflow: auto; }
+.smart-playlist-form label { display: grid; gap: 4px; color: var(--text-2); }
+.smart-playlist-form .smart-playlist-check { display: flex; align-items: center; gap: 6px; }
+.smart-playlist-order { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 8px; }
+.smart-playlist-form .ask-input { min-width: 0; }
+#smartPlaylistCount { margin-inline-end: auto; color: var(--text-2); }
+/* ── v2.5.0：确认弹窗里的「会改成什么」样例列表 ──
+   一次替换几十首，用户没可能在弹窗里读完几十行 —— 所以给前 4 条样例
+   外加「还有 N 首」。这里只负责**让样例读得清**：
+   等宽不重要（歌名是中英混排），但每行要能折行、不能撑破卡片。 */
+.ask-list {
+  max-height: 168px; overflow: auto;
+  display: flex; flex-direction: column; gap: 4px;
+  padding: 8px 9px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+.ask-li {
+  font-size: calc(11.5px * var(--ui-scale));
+  color: var(--text-2);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.ask-li + .ask-li { border-top: 1px dashed var(--line); padding-top: 4px; }
+.ly-find-results { max-height: min(40vh, 260px); }
+.ly-find-hit {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; text-align: left;
+  padding: 6px 8px; background: transparent; border: 0; border-radius: var(--radius-sm);
+}
+button.ly-find-hit:hover, button.ly-find-hit:focus-visible { background: var(--accent-soft); color: var(--text); }
+.ly-find-time { align-self: center; color: var(--text-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* ══════════ 桌宠对话面板（v2.3.9）══════════
+   面板整体照抄 #lyrics 的那套「absolute + transform 滑入 + .open」：
+     · 用 transform 而不是 display:none —— display:none 会让过渡不发生，
+       面板「啪」一下出现，和歌词面板的观感不一致；
+     · hidden 属性负责「不参与布局/不响应键盘」，.open 负责「滑进来」，
+       两者分工和 #lyrics 一致（见 js/app.js 的 toggleLyrics）。
+   ⚠️ .ag-log 是可滚动区 + flex:1 → **必须 min-height:0**
+     （MEMORY 布局第 2 条：长得太像保险，小队列正常、只有消息多了才炸）。 */
+/* v2.4.2：#agentChat 那两条规则**删掉了** ——
+   聊天面板整块搬到桌宠对话面板窗（pet-chat.html）。
+   ★ 下面这一整段 .ag-* 组件规则**留着**：
+     桌宠对话窗引的就是这个文件（css/style.css + css/pet-chat.css），
+     .ag-head / .ag-log / .ag-msg / .ag-input-row / .ag-topics / .ag-topic
+     这些还在用，只是活在另一扇窗里。
+   ⚠ 布局那份注释也搬走了（它讲的是「浮层盖在主区上」，
+     那是主窗口的形态；桌宠对话窗是整窗填充，规则在 css/pet-chat.css）。 */
+
+.ag-head {
+  flex: 0 0 auto;
+  display: flex; align-items: center; gap: 4px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.ag-title { flex: 1 1 auto; font-size: calc(13px * var(--ui-scale)); font-weight: 600; }
+
+.ag-log {
+  flex: 1 1 auto;
+  min-height: 0;                 /* ★ 没有这条，消息一多就把整块撑爆 */
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px;
+  display: flex; flex-direction: column; gap: 10px;
+  scrollbar-width: thin;
+}
+.ag-log::-webkit-scrollbar { width: 8px; }
+.ag-log::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; }
+.ag-log::-webkit-scrollbar-thumb:hover { background: var(--line-strong); }
+
+/* 一条消息。气泡各自贴边（用户右、桌宠左），
+   这样不靠「谁先说话」来分辨角色 —— 位置本身就是角色标识。 */
+.ag-msg {
+  max-width: 78%;
+  padding: 8px 11px;
+  border-radius: 10px;
+  font-size: calc(12.5px * var(--ui-scale));
+  line-height: 1.55;
+  white-space: pre-wrap;         /* 保留模型回复里的换行 */
+  overflow-wrap: anywhere;       /* 长 URL / 长曲名不许把气泡撑破 */
+  animation: ag-in .18s var(--ease);
+}
+@keyframes ag-in { from { opacity: 0; transform: translateY(4px); } }
+.ag-msg.user {
+  align-self: flex-end;
+  background: var(--accent); color: var(--on-accent);
+  border-bottom-right-radius: 3px;
+}
+.ag-msg.bot {
+  align-self: flex-start;
+  background: var(--panel); color: var(--text);
+  border: 1px solid var(--line);
+  border-bottom-left-radius: 3px;
+}
+.ag-msg.sys {
+  align-self: center;
+  max-width: 92%;
+  background: transparent;
+  border: 1px dashed var(--line-strong);
+  color: var(--text-3);
+  font-size: calc(11.5px * var(--ui-scale));
+  text-align: center;
+}
+/* 「正在想」的三点。纯装饰，但它是**唯一**告诉用户
+   请求已经发出去了的信号 —— 网络慢的时候没有它就像按了没反应。 */
+.ag-msg.bot.thinking::after {
+  content: '···';
+  letter-spacing: 2px;
+  animation: ag-dots 1.1s infinite ease-in-out;
+}
+@keyframes ag-dots { 0%,100% { opacity: .3; } 50% { opacity: 1; } }
+
+.ag-input-row {
+  flex: 0 0 auto;
+  display: flex; align-items: center; gap: 8px;
+  padding: 12px 14px;
+  border-top: 1px solid var(--line);
+}
+.ag-input-row input {
+  flex: 1 1 auto; min-width: 0;
+  height: 34px; padding: 0 11px;
+  border: 1px solid var(--line); border-radius: var(--radius-sm);
+  background: var(--panel-2); color: var(--text);
+  font-size: calc(12.5px * var(--ui-scale)); font-family: inherit; outline: none;
+  transition: border-color .13s var(--ease), box-shadow .13s var(--ease);
+}
+.ag-input-row input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.ag-input-row input::placeholder { color: var(--text-3); }
+.ag-send {
+  flex: 0 0 auto;
+  width: 34px; height: 34px;
+  display: flex; align-items: center; justify-content: center;
+  border: none; border-radius: var(--radius-sm);
+  background: var(--accent); color: var(--on-accent);
+  cursor: pointer;
+  transition: opacity .13s var(--ease), transform .13s var(--ease);
+}
+.ag-send svg { width: 17px; height: 17px; }
+.ag-send:hover:not(:disabled) { opacity: .88; }
+.ag-send:active:not(:disabled) { transform: scale(.94); }
+/* 请求在飞的时候不许再点：连点两下就是两次 API 调用 = 白烧 token。
+   禁用的是**按钮**，输入框还留着（让人可以先把下一句打好）。 */
+.ag-send:disabled { opacity: .4; cursor: default; }
+
+/* ── 随机话题区（v2.4.0）─────────────────────────────────────────────
+   结构：标题行（标题 + 换一批）→ 3 个随机 chip → 最下方【自由聊天】。
+   ⚠ 为什么放 **ag-log 上面**（而不是下面）：随机话题是「开场白」，
+     用户刚打开面板时第一眼就该看见它；
+     放下面的话得先滚过聊天记录才够得着。
+   ⚠ 为什么 chip 竖排：三个话题都是一句话（最长 14 字），
+     横排三列在窄窗口里会挤成两行还各占不同高度 → 参差。
+     竖排三行高度一致，扫一眼最快。 */
+.ag-topics {
+  flex: 0 0 auto;
+  padding: 10px 14px 2px;
+  border-bottom: 1px solid var(--line);
+}
+.ag-topics-head {
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 7px;
+}
+.ag-topics-title {
+  flex: 1 1 auto;
+  font-size: calc(11.5px * var(--ui-scale));
+  color: var(--text-3);
+}
+.ag-topics-shuffle {
+  flex: 0 0 auto;
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 8px;
+  border: 1px solid var(--line); border-radius: 999px;
+  background: transparent; color: var(--text-3);
+  font: inherit; font-size: calc(11px * var(--ui-scale));
+  cursor: pointer;
+  transition: color .13s var(--ease), border-color .13s var(--ease);
+}
+.ag-topics-shuffle svg { width: 12px; height: 12px; }
+.ag-topics-shuffle:hover { color: var(--text); border-color: var(--line-strong); }
+
+.ag-topic-list { display: flex; flex-direction: column; gap: 5px; }
+
+/* 一个话题 chip。左对齐（不是居中）——
+   一句话 chip 居中会显得像标语，左对齐才像「可以点的一条条建议」。 */
+.ag-topic {
+  display: flex; align-items: center; gap: 7px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid var(--line); border-radius: var(--radius-sm);
+  background: var(--panel); color: var(--text);
+  font: inherit; font-size: calc(12px * var(--ui-scale));
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .13s var(--ease), background .13s var(--ease), transform .13s var(--ease);
+}
+.ag-topic:hover { border-color: var(--accent); background: var(--panel-2); }
+.ag-topic:active { transform: scale(.94); }
+
+/* 最下方那个【自由聊天】。
+   ★ 它和上面 3 个**故意长得不一样**：
+     上面三个是「随机话题」（池子里的某一句），
+     这个是「我自己说」—— 语义不同，样式就该不同。
+     做成虚线边 + 无底色 = 一眼看出「这个不是话题，是另一个出口」。 */
+.ag-topic-free {
+  margin-top: 7px;
+  border-style: dashed;
+  background: transparent;
+  color: var(--text-2);
+}
+.ag-topic-free svg { width: 14px; height: 14px; flex: 0 0 auto; }
+.ag-topic-free:hover { color: var(--text); border-color: var(--accent); background: var(--panel-2); }
+
+/* 收起态（用户点了【自由聊天】之后）。
+   ★ 只收**话题列表**，标题行留着 —— 留着那颗「随机话题」按钮，
+     用户才回得去。一个「怎么都回不来」的状态 = 半残功能。
+   ⚠ 用 max-height 过渡而不是 display:none：
+     display:none 是瞬时的，收起时会「啪」一下消失，没有过渡感。
+     max-height:0 + overflow:hidden 能平滑收起来。
+   ⚠ 这段**必须写在 .ag-topic / .ag-topic-free 之后**：
+     同特异度下「谁在后面谁赢」，写在前面会被后面的
+     margin-top / padding 覆盖掉一部分。 */
+.ag-topics .ag-topic-list,
+.ag-topics .ag-topic-free {
+  max-height: 400px;
+  overflow: hidden;
+  transition: max-height .22s var(--ease), opacity .18s var(--ease),
+              margin .22s var(--ease), padding .22s var(--ease);
+}
+.ag-topics.folded .ag-topic-list,
+.ag-topics.folded .ag-topic-free {
+  max-height: 0;
+  opacity: 0;
+  margin-top: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  border-width: 0;
+  pointer-events: none;      /* 收起后别再能点到 —— 看不见的东西能点 = 幽灵按钮 */
+}
+
+/* ── 设置页里的 Agent 一组 ── */
+.ag-key-row { display: flex; gap: 8px; align-items: center; }
+.ag-key-row input { flex: 1 1 auto; min-width: 0; }
+.ag-persona {
+  width: 100%;
+  min-height: 132px;
+  padding: 9px 10px;
+  border: 1px solid var(--line); border-radius: var(--radius-sm);
+  background: var(--panel-2); color: var(--text);
+  font: inherit; font-size: calc(12px * var(--ui-scale));
+  line-height: 1.6; resize: vertical; outline: none;
+  transition: border-color .13s var(--ease), box-shadow .13s var(--ease);
+}
+.ag-persona:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.ag-model-note { font-size: calc(11px * var(--ui-scale)); color: var(--text-3); margin-top: 4px; }
+.ag-model-note.err { color: var(--danger); }
+
+/* ══════════════════════════════════════════════════════════════
+   首屏骨架屏（v2.5.4）
+
+   为什么需要它 —— 这是一个**感知性能**问题，不是真实性能问题：
+
+     实测（tools/dev/probe-boot-trace.cjs）
+       render:first-paint   281ms   ← HTML 解析完，第一帧画出来了
+       render:boot:render  558ms   ← renderAll() 画完列表
+     中间那 277ms 里主窗口**已经显示**，但 #view 是空的 ——
+     用户看到的是「程序打开了，主区域一片白」。
+
+     真实性能上这 277ms 一分都省不掉（曲库要读、主题要套）。
+     但**感知**上可以补：让屏幕上先有内容的形状。
+
+   ★ 骨架写在 index.html 里（静态 HTML），不靠 JS 画。
+     因为 JS 要等模块图解析完才能跑 —— 那正是要填的那段空窗。
+     「等雨下了才撑伞」是这个设计的反面教材。
+
+   ★ 列宽必须和真实列表对齐（.tl-list 的 6 列），
+     否则骨架消失、真实列表出现时会有一次肉眼可见的**横向跳动**。
+     这里用同样的 grid-template-columns。
+
+   ★ 淡出而不是直接移除：直接移除会让内容「啪」地出现；
+     淡出 + 真实内容淡入，视觉上是「填上了」。
+
+   ★ 深浅色都要能用：底色用 var() 而不是写死色值，
+     主题在 boot() 里会覆盖 :root 上的变量，骨架自动跟着变。
+   ══════════════════════════════════════════════════════════════ */
+
+.skeleton {
+  position: absolute;
+  inset: 18px;                    /* 与 .view 的 padding 对齐 */
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  pointer-events: none;           /* 骨架不能吃掉点击 */
+  /* 过渡用 opacity 单独控制：transform 会给后代建 containing block，
+     而骨架里的元素不需要定位，所以这里只用 opacity（合成层友好）。 */
+  transition: opacity .18s var(--ease);
+}
+.skeleton.gone { opacity: 0; }
+
+/* 一行 = 序号 + 标题 + 艺人 + 专辑 + 时长 + 操作位。
+   列宽抄 .tl-list 的定义（css/style.css 里那条），
+   两边不一致就会横向跳。 */
+.sk-row {
+  display: grid;
+  align-items: center;
+  gap: 10px;
+  grid-template-columns: 26px minmax(0, 2.4fr) minmax(0, 1.3fr) minmax(0, 1.6fr) 48px 60px;
+  padding: 6px 10px;
+}
+
+/* 序号位：一个矮的小方块 */
+.sk-row::before {
+  content: '';
+  grid-column: 1;
+  width: 18px; height: 10px;
+  margin: 0 auto;
+  border-radius: 3px;
+  background: var(--rise-a2);
+}
+
+/* 标题位：一条长线 */
+.sk-l1 {
+  grid-column: 2;
+  height: 11px;
+  border-radius: 3px;
+  background: var(--rise-a2);
+  /* 不同行错开宽度，看起来像真的文字参差 */
+  width: 78%;
+}
+/* 艺人位 */
+.sk-l2 {
+  grid-column: 3;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--rise-a1);
+  width: 64%;
+}
+/* 专辑位 / 时长位 / 操作位：另起三个元素不好摆，
+   这里用 sk-row 的 ::after 撑出剩余两列的形状。 */
+.sk-row::after {
+  content: '';
+  grid-column: 4 / 6;
+  height: 9px;
+  border-radius: 3px;
+  background: var(--rise-a1);
+  width: 52%;
+  justify-self: start;
+}
+
+.sk-cover { display: none; }   /* 保留位：将来做卡片视图时能用 */
+
+/* 呼吸感：一层很轻的明暗起伏。
+   ★ 只动 opacity，不动 transform —— transform 在这 277ms 里
+     会触发额外的合成层开销，而这正是我们要省的时间。 */
+.sk-row { animation: sk-breathe 1.6s var(--ease) infinite; }
+.sk-row:nth-child(2) { animation-delay: .1s; }
+.sk-row:nth-child(3) { animation-delay: .2s; }
+.sk-row:nth-child(4) { animation-delay: .3s; }
+.sk-row:nth-child(5) { animation-delay: .4s; }
+.sk-row:nth-child(6) { animation-delay: .5s; }
+
+@keyframes sk-breathe {
+  0%, 100% { opacity: .55; }
+  50%      { opacity: .95; }
+}
+
+/* 用户开了「减少动态效果」就别呼吸了 */
+@media (prefers-reduced-motion: reduce) {
+  .sk-row { animation: none; opacity: .7; }
+  .skeleton { transition: none; }
+}

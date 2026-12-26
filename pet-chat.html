@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<!-- CSP 和主窗口同一套。
+     ★ 这一扇是**桌宠的对话面板**（v2.4.2 起）——
+       用户 2026-10-24 原话：「对话是不是加在主界面了，是要跟桌宠对话，
+       人设也是桌宠的」→ 聊天界面整块从主窗口搬到这里。
+     connect-src 放行 127.0.0.1 是本地静态服务（页面自己从那儿来）。 -->
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'self'; img-src 'self' data: blob: http://127.0.0.1:* anp-art:; media-src 'self' blob: http://127.0.0.1:* anp-art:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' http://127.0.0.1:* anp-art:">
+<title>NekomiMusicPlayer · 桌宠对话</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/pet-chat.css">
+</head>
+<body>
+
+<!-- 桌宠对话面板窗。
+     ★ 为什么它是一扇**独立的窗**，而不是主窗口里的一个浮层：
+       用户 2026-10-24 原话：「对话是不是加在主界面了，是要跟桌宠对话」
+       —— 对话是**桌宠的**，不是主界面的。主窗口那个浮层被整块删掉了
+         （原来它在 index.html 第 212 行那个 <section id="agentChat">）。
+       独立窗的好处还有一条：主窗口在迷你模式时是**藏着的**
+       （enterMiniMode → mainWin.hide()），
+       而这个面板必须随时能打开 —— 桌宠飘在桌面上，
+       用户点它那颗「聊」键就该立刻有地方说话。
+
+     ★ 尺寸：宽度 600 = 迷你窗最小宽度(300) 的两倍
+       （用户 2026-10-24 拍板：「大小约为迷你窗最小尺寸的两倍，长宽自行调整」）。
+       高度自己定成 460：头 44 + 话题区 ~150 + 输入 46，
+       剩下的 ~200 给聊天记录板 —— 够看 5~6 条，不至于刚开就挤成一屏。
+
+     ★ 记录板里的历史来自**主窗口那个 Agent 实例**（anplayer.agent.memory.v1），
+       这一扇只是它的显示器 —— 记忆只有一份，不在这里另存一套。 -->
+<div class="pc" id="petChat">
+
+  <!-- ══════ 左栏：桌宠那一列（v2.4.4）══════ -->
+  <div class="pc-left">
+
+    <!-- ★ v2.4.4：桌宠「搬进」聊天窗。
+         用户 2026-10-24 原话：
+           「聊天窗口打开时，桌宠固定在聊天窗口内，在左上角，聊天选项放右上。
+             但要记住打开操作不能让桌宠换位置。」
+
+         → 桌宠窗本体变成这一扇的**子窗**（setParentWindow），
+           摆在左上角；这一扇的 DOM 只负责**留出那块地方**。
+
+         ⚠ 这里为什么是空的、只画一块底板：
+           桌宠是**另一个 OS 窗口**（子窗），它浮在网页内容**之上**。
+           所以网页这边不需要画任何宠物形象 ——
+           画了反而会出现「一只真桌宠 + 一张假桌宠」两个。
+           这一块只是个**占位 + 底板**：
+           底板给聊天窗一个连续的背景（不然子窗那块会露出
+           底板的圆角/阴影边缘，看起来像贴了个纸片）。
+
+         ⚠ 尺寸必须与主进程那两处对齐：
+           主进程 electron-main.js 的 PET_W_CLOSE(89) / PET_H(160)。
+           桌宠子窗自己也是这个尺寸 —— 差一像素就会露边。 -->
+    <div class="pc-pet-slot" id="pcPetSlot" aria-hidden="true">
+      <div class="pc-pet-slot-inner"></div>
+    </div>
+
+    <!-- ★ v2.5.2：人物（桌宠）**下方**的状态。
+         用户原话：「还有人物下方不要有说的话，改成状态，
+         比如疑惑中，犯困中，想吃饭，无聊中等等，让 api 传回判断，
+         本地有个基础库就行」。
+
+         之前这块地方是**空的**（桌宠的气泡在收起态是隐藏的，
+         而 dock 进聊天窗的桌宠永远是收起态 → 那块地方一直空着）。
+         现在显示状态词：
+           · API 判的（agent 回复里的「[状态]xx」，主窗口剥出来传过来）
+           · 没有的话由桌宠窗按生活状态挑一个（本地基础库兜底），
+             经 anp:pet-ui-state 回传。
+         ⚠ 宽度只有 89（= 桌宠子窗宽度），所以状态词必须短 ——
+           词库在 js/pet-status.js 里统一限到 8 个字。
+         ⚠ 文案默认写「发呆中」是**占位**：桌宠窗一推状态就被换掉。
+           占位不是「猜的状态」，它只是让那块地方不至于空着。 -->
+    <div class="pc-pet-status" id="pcPetStatus" role="status" aria-live="polite">
+      <span class="pc-pet-status-dot" aria-hidden="true"></span>
+      <span class="pc-pet-status-text" id="pcPetStatusText">发呆中</span>
+    </div>
+
+    <!-- ★ v2.4.4：桌宠的操作 UI 搬到这里。
+         ★ v2.4.7（用户 2026-10-25 截图圈绿）：「只保留娱乐项目，隐藏掉音频控件
+           （包括播放进度）并且重做 ui 大小并排一列」。
+           → 播放键（上一首/播放/下一首/循环）与心情条**整块删掉**了，
+             只留三颗娱乐键，竖排一列、加大到 40px。
+           ⚠ 为什么是删而不是 hidden：留着的 DOM 是「看不见但还在」的死接线，
+             而 operatio 的真源在别处（见下），少一处镜像就少一处不一致。
+
+         ⚠ 分工（别搞反）：
+           · 这些**按钮**的视图在聊天窗（这里）
+           · 心情值/休息态/吃饭动画的**真源**在桌宠窗（js/pet-life.js）
+           · 点一下 → 走 anp:pet-ui-cmd → 主进程转手 → 桌宠窗执行
+           两边各自只有一份真源。 -->
+    <div class="pc-pet-ops" id="pcPetOps">
+      <!-- 生活键。data-pc 沿用桌宠窗那套名字（eat/rest/close-pet），
+           但**语义来源不同**：这一套走 petUiCmd，不走 petCmd。 -->
+      <button class="pc-op-btn" data-pc="eat" title="喂它吃东西" aria-label="喂它吃东西">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3.5 11h17a8.5 8.5 0 0 1-17 0z"/><path d="M2.5 20h19"/>
+          <path d="M9.2 7.6c0-1.4 1.1-1.8 1.1-3.2"/><path d="M14 7.6c0-1.4 1.1-1.8 1.1-3.2"/>
+        </svg><span class="pc-op-label">喂食</span>
+      </button>
+      <button class="pc-op-btn" data-care="drink" title="喝点水" aria-label="喝水">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12l-1.5 18h-9zM7 10h10"/><path d="M12 5v2"/></svg><span class="pc-op-label">喝水</span>
+      </button>
+      <button class="pc-op-btn" data-pc="rest" id="pcRestBtn" title="让它休息" aria-label="让它休息">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20.5 14.8A8.6 8.6 0 0 1 9.2 3.5a8.6 8.6 0 1 0 11.3 11.3z"/>
+        </svg><span class="pc-op-label">休息</span>
+      </button>
+      <button class="pc-op-btn" data-care="pat" title="摸摸头" aria-label="摸摸头">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-8-4.8-8-10a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.2-8 10-8 10z"/></svg><span class="pc-op-label">摸摸</span>
+      </button>
+      <!-- ⚠ data-pc 必须是 **close-pet**，不能是 close ——
+           close 在这一扇是「关闭**聊天窗**」（头部那颗就是它）。
+           两个混成一个 = 点「关闭桌宠」把聊天窗关了。
+           ★ 这个命名冲突是真实踩过的：v2.4.4 第一版直接写了 close，
+             结果桌宠那颗和聊天窗那颗抢同一个 data-pc。 -->
+      <button class="pc-op-btn" data-pc="close-pet" title="关闭桌宠" aria-label="关闭桌宠">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <path d="M6.5 6.5l11 11"/><path d="M17.5 6.5l-11 11"/>
+        </svg><span class="pc-op-label">退出</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ══════ 右栏：聊天内容 ══════ -->
+  <div class="pc-right">
+
+  <div class="ag-head">
+    <div class="pc-head-text">
+      <div class="ag-title" id="pcPetName">橙啵</div>
+      <!-- 当前人设。这一句只是**显示**：人设的编辑在主窗口设置页里
+           （用户 2026-10-24 原话：「人设不是在设置里面自行改吗」），
+           所以这里给一个「去设置」入口而不是一个输入框 ——
+           两个地方都能改人设 = 迟早改岔。 -->
+      <div class="pc-persona" id="pcPersona" title="点击去设置里改人设">…</div>
+    </div>
+    <button class="icon-btn" data-pc="clear" title="清空对话">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 6h17"/><path d="M8 6V4.5h8V6"/><path d="M6 6l1 13h10l1-13"/></svg>
+    </button>
+    <button class="icon-btn" data-pc="close" title="关闭 (Esc)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
+  </div>
+
+  <!-- 没填 API Key 时的提示。
+       ★ 用户 2026-10-24 拍板：「聊天窗里提示 + 去设置按钮」——
+         不是跳去主窗口设置页（那会让用户在桌宠这边突然失去上下文），
+         是在**这个窗里**说清楚，并给一个一键跳过去的按钮。
+       默认 hidden：填了 Key 就完全不该出现这条。 -->
+  <div class="pc-nokey" id="pcNoKey" hidden>
+    <div class="pc-nokey-text">还没填 API Key —— 桌宠没法开口说话</div>
+    <button class="pc-nokey-btn" data-pc="open-settings">去设置</button>
+  </div>
+
+  <!-- 随机话题区。
+       ★ 结构照搬原来主窗口那一块（用户 2026-10-24 原话：
+         「对话点一下随机出三个选项（一共要有60个随机对话），
+           最下方有第四个选项，也就是【自由聊天】」）：
+         3 个随机的 + 第 4 个【自由聊天】。
+       ⚠ 按钮由 js/pet-chat.js 渲染（内容随机，静态写死就没意义了），
+         3 个随机 chip 每次打开面板时重摇，插在【自由聊天】**前面**。
+
+       ★ v2.4.4：这一整块从「头部下面」挪到**右上角**
+         （用户原话：「聊天选项放右上」）。
+         → 位置由 css/pet-chat.css 的 .ag-topics 决定：
+           `align-self: flex-end` = 在右栏里**靠右**，
+           它仍然在正常文档流里（不绝对定位）——
+           因为右上角那个位置已经被**头部按钮**（清空/关闭）占了。
+
+       ★ v2.4.7（用户 2026-10-25 截图圈红）：「改成两行两列可收起（默认打开）的选项」。
+         → 4 个 chip 改成 **2×2 网格**（3 个随机 + 自由聊天正好四格），
+           头部多一颗**收起/展开**的箭头（默认展开）。
+         ⚠ 【自由聊天】必须留在 #agentTopicList **里面** ——
+           2×2 是一个网格，第四格不能是网格外面的另一个元素，
+           否则它排不进第二行的第二列（会掉到网格下面去）。 -->
+  <div class="ag-topics" id="agentTopics">
+    <div class="ag-topics-head">
+      <span class="ag-topics-title">聊天话题</span>
+      <!-- 「换一批」：只重摇那 3 个随机 chip（自由聊天是固定的，不动）。 -->
+      <button class="ag-topics-shuffle" data-pc="topics-toggle" title="换一批">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4.5V11h-6.5"/></svg>
+        <span class="ag-shuffle-label">换一批</span>
+      </button>
+      <!-- 收起 / 展开。★ 收起之后必须有一颗能点回来的键 ——
+           一个「怎么都回不来」的状态 = 半残功能（见 setTopicsFolded 的注释）。
+           箭头方向由 .folded 驱动（CSS 转 -90°，收起时指向右）。 -->
+      <button class="ag-topics-fold" data-pc="topics-fold" title="收起话题" aria-label="收起话题" aria-expanded="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+    </div>
+    <div class="ag-topic-list" id="agentTopicList">
+      <!-- 第四格：【自由聊天】。data-pc 固定，里面的文字不随机。
+           ⚠ 它写在列表里、由 JS 插在它**前面**（renderTopics 的 insertBefore）。 -->
+      <button class="ag-topic ag-topic-free" data-pc="free-chat">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h16a1 1 0 0 1 1 1V15a1 1 0 0 1-1 1H9.8L5 19.5V16H4a1 1 0 0 1-1-1V6.5a1 1 0 1 1 1-1z"/></svg>
+        自由聊天
+      </button>
+    </div>
+  </div>
+
+  <div class="pc-care" id="pcCare" role="group" aria-label="养成状态">
+    <div class="pc-care-affection">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 20s-8-5.1-8-10.2a4.6 4.6 0 0 1 8-3.1 4.6 4.6 0 0 1 8 3.1C20 14.9 12 20 12 20Z"/></svg>
+      <span id="pcCareSummary">读取中…</span>
+    </div>
+    <div id="pcCareStats" class="pc-care-stats" hidden>
+      <span>饥饿 <b id="pcHunger"></b></span>
+      <span>口渴 <b id="pcThirst"></b></span>
+      <span>困倦 <b id="pcFatigue"></b></span>
+    </div>
+    <small id="pcCareNote" role="status" hidden></small>
+  </div>
+  <div class="pc-log-wrap">
+    <div class="ag-log" id="agentLog" role="log" aria-label="聊天记录"></div>
+    <button class="pc-latest" id="pcLatest" data-pc="latest" hidden>回到最新消息 ↓</button>
+  </div>
+
+  <form class="ag-input-row" id="agentForm">
+    <textarea id="agentInput" rows="1" placeholder="跟桌宠说点什么…" aria-label="聊天内容" autocomplete="off" spellcheck="false"></textarea>
+    <button type="submit" class="ag-send" id="agentSend" title="发送 (Enter)" aria-label="发送">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l16-8-6 8 6 8z"/></svg>
+    </button>
+  </form>
+  <div class="pc-input-hint" id="pcInputHint">Enter 发送 · Shift + Enter 换行</div>
+
+  </div><!-- /.pc-right -->
+</div><!-- /.pc -->
+
+<script type="module" src="js/pet-chat.js"></script>
+</body>
+</html>

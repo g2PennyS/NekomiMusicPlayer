@@ -1,0 +1,423 @@
+/* ============================================================
+   pet-chat.css · 桌宠对话面板窗专属样式
+
+   这一份只在 pet-chat.html 里加载，和 css/mini.css、css/pet.css 平级。
+
+   ★ 为什么聊天面板的样式从 css/style.css 里搬出来：
+     用户 2026-10-24 原话：「对话是不是加在主界面了，是要跟桌宠对话」
+     → 聊天界面整块从主窗口搬到了这一扇。
+     留在 style.css 里的话，主窗口就会背着一堆它自己用不到的规则
+     （而 style.css 是全项目最大的一个文件）→ 搬走。
+
+   ★ 颜色一律走主题令牌（css/style.css 的 :root 默认值 +
+     js/theme.js 覆盖写进来的那套），不写死任何色值 ——
+     这个面板也是播放器的一部分，换主题它得跟着换。
+   ============================================================ */
+
+/* 无边框窗口在 resize 时，新露出的区域会先画一层窗口底色。
+   如果 html/body 自己不设背景，那层底色可能是默认白 / 桌面色 ——
+   用户拖动窗口时会看到一块白方块。 */
+html, body { background: var(--bg); }
+
+/* 面板本体。占满整窗。
+   ⚠ height:100% 而不是 100vh：这一扇没有系统标题栏（frame:false），
+     可用高度就是 body 的高度；用 100vh 在某些缩放比例下会多出几像素，
+     底部输入行会被切掉。
+
+   ★ v2.4.4：改成**左右两栏**。
+     左栏 89px = 桌宠那一列（桌宠子窗浮在上面 + 操作按钮在下面）；
+     右栏 = 聊天内容（头部 / 话题卡 / 记录板 / 输入行）。
+
+     为什么一定要分栏、而不是把两块都绝对定位：
+       桌宠是**浮在网页内容之上**的子窗（OS 层面），
+       话题卡是**网页里的一块**（还在 DOM 流里）。
+       两者都在「上方」这一带，不给它们各自划一块地方就会互相压。 */
+.pc {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: row;
+  background: linear-gradient(180deg, var(--panel-2) 0%, var(--bg) 100%);
+  overflow: hidden;
+}
+
+/* ── 左栏：桌宠那一列（v2.4.4）─────────────────────────────────
+   宽 89px = 桌宠子窗的宽度（主进程 PET_W_CLOSE）。
+   ⚠ 这栏**必须有底色** —— 桌宠是**透明的子窗**，它浮在网页内容之上；
+     底下没底板的话，桌宠周围会露出聊天窗自己的渐变，
+     看起来像「贴了个纸片」，而不是「站在窗里」。
+   ⚠ 底板要**盖住整栏**（不是只盖桌宠那一块）——
+     操作按钮在桌宠下面 160px 处，只给 89×160 画底板的话，
+     按钮会浮在聊天窗渐变上，跟左边那块底板对不齐（实测截图里就是这样）。 */
+.pc-left {
+  position: relative;
+  flex: 0 0 89px;
+  width: 89px;
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+}
+
+/* ── 右栏：聊天内容 ──────────────────────────────────────────── */
+.pc-right {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── 左上角：桌宠位（v2.4.4）─────────────────────────────────────
+   用户原话：「聊天窗口打开时，桌宠固定在聊天窗口内，在左上角」。
+
+   ★ 这块是**空的占位 + 一块底板**，不画任何宠物形象 ——
+     桌宠是**另一个 OS 窗口**（聊天窗的子窗），它浮在网页内容**之上**。
+     网页这边画了形象就会出现「一只真桌宠 + 一张假桌宠」两个。
+
+   ⚠ 尺寸必须与主进程那两处对齐：
+     electron-main.js 的 PET_W_CLOSE(89) / PET_H(160)。
+     差一像素就会露边（桌宠子窗是透明的，但聊天窗的底板边缘会露出来）。
+
+   ⚠ 底板的作用：子窗那块是**穿过去**的，
+     底下必须有一块连续的背景，否则桌宠周围会露出
+     聊天窗自己的圆角/阴影边缘 —— 看起来像贴了个纸片。
+     → 底板颜色跟聊天窗的底色接近，视觉上连续。 */
+.pc-pet-slot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 89px;
+  height: 160px;
+  /* 不设 z-index：它只是底板，必须在**下面**（桌宠子窗在 OS 层面
+     永远浮在网页内容之上，跟这里的 z-index 无关）。 */
+  pointer-events: none;      /* 它是空的，别挡住下面的按钮 */
+}
+.pc-pet-slot-inner {
+  position: absolute;
+  inset: 0;
+  /* 底板比窗底略深一档 —— 桌宠站上去才有个「台子」，
+     而不是漂在一片渐变里。 */
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+/* ── 人物下方的状态（v2.5.2）──────────────────────────────────
+   用户原话：「还有人物下方不要有说的话，改成状态，比如疑惑中，
+   犯困中，想吃饭，无聊中等等，让 api 传回判断，本地有个基础库就行」。
+
+   ★ 位置：紧接在桌宠位下面（top:164 = 160 的桌宠位 + 4 的缝），
+     再往下才是三颗娱乐键（.pc-pet-ops 挪到 top:198）。
+   ⚠ 左栏只有 89 宽 → 状态词必须短（词库统一限 8 个字，见 js/pet-status.js），
+     超长就换行/裁掉。字号 11px，一行放得下 5 个汉字。
+   ⚠ 颜色走主题令牌（--text-2 / --line），不写死色值。 */
+.pc-pet-status {
+  position: absolute;
+  left: 0;
+  top: 164px;
+  width: 89px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 3px 0 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.pc-pet-status-dot {
+  width: 5px;
+  height: 5px;
+  flex: 0 0 5px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: .85;
+}
+.pc-pet-status-text {
+  font: 400 11px/1.3 "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 74px;
+}
+
+/* ── 桌宠的操作 UI（v2.4.4 起，v2.4.7 重做）─────────────────────
+   用户 2026-10-25 原话：「绿圈里的只保留娱乐项目，隐藏掉音频控件
+   （包括播放进度）并且重做 ui 大小并排一列」。
+
+   → 现在只剩三颗娱乐键（吃饭 / 休息 / 关闭桌宠），**竖排一列**，
+     按钮从 24px 加大到 40px（图标 13 → 18）。
+   → 播放键（上一首/播放/下一首/循环）和心情条**连同 DOM 一起删了**：
+     留一个 hidden 的镜像既没有用，又会让人以为「这里还有音频控制」。
+
+   ⚠ 左栏只有 89px 宽（= 桌宠子窗的宽度 PET_W_CLOSE），
+     40px 的键 + 居中排布是这 89px 里最舒服的一档（80% 宽，留呼吸位）。
+   ⚠ 高度：桌宠位占 160，状态占 ~20，这列接在它们下面；
+     3×40 + 2×10 gap + 12 上留白 = 152，
+     窗高 460 够用，也不会顶到聊天区。
+   ★ v2.5.2：top 从 160 挪到 **198** —— 中间让给「人物下方的状态」。
+     这两个数字是**成对**的（状态 164 + 状态高度 ~20 + 缝 14 = 198），
+     改一个必须改另一个，否则状态会压到键上或键会盖住状态。 */
+.pc-pet-ops {
+  position: absolute;
+  left: 0;
+  top: 198px;                 /* 桌宠位(160) + 状态(164~186) 之下 */
+  width: 89px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 0 0;
+  z-index: 2;
+}
+
+.pc-op-btn {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel-2);
+  color: var(--text-2);
+  cursor: pointer;
+  transition: background .13s var(--ease), color .13s var(--ease),
+              border-color .13s var(--ease), transform .13s var(--ease);
+}
+.pc-op-btn:hover { background: var(--panel); color: var(--text); border-color: var(--line-strong); }
+/* 图标自己也轻微放大一点 —— 40px 的方块里，只换底色会显得没反应。 */
+.pc-op-btn:hover svg { transform: scale(1.08); }
+.pc-op-btn:active { transform: scale(.94); }
+.pc-op-btn svg { width: 18px; height: 18px; transition: transform .13s var(--ease); }
+/* 「休息中」时那颗键的语义变成「叫醒它」——
+   class 由桌宠窗回传的状态驱动（js/pet-life.js 的 setRest）。
+   亮起来是必须的：不亮用户就不知道还有一颗键在生效。 */
+.pc-op-btn.busy { color: var(--accent-lo); border-color: var(--accent); background: var(--accent-soft); }
+
+/* ── 右上角：随机话题（v2.4.4 起，v2.4.7 改 2×2）────────────────
+   用户原话：「聊天选项放右上」。
+
+   ★ 右对齐（align-self: flex-end）+ 固定宽度 = 它落在**右栏的右上角**。
+     为什么不用绝对定位：右上角那个位置已经被**头部按钮**
+     （清空对话 / 关闭）占了 —— 绝对定位的话两者会重叠，
+     而「清空/关闭」被盖住 = 用户关不掉这扇窗（那是灾难性的）。
+     → 让它在正常流里，只是**靠右**：
+       视觉上它在右上区域，且不跟任何东西重叠。
+
+   ★ v2.4.7（用户 2026-10-25）：「改成两行两列可收起（默认打开）的选项」。
+     → 250 → 350 宽：竖排一列时 250 够放最长的一句，
+       两列之后每格只剩 (250-26)/2 ≈ 112px，装不下一句话。
+       350 让每格约 162px（≈ 11 个汉字/行），长句最多折两行。
+     ⚠ 「四颗等高」靠 grid-auto-rows: 1fr（见下面的网格规则），
+       不是靠把文字截断 —— 截断问题目就读不懂了。 */
+.ag-topics {
+  flex: 0 0 auto;
+  align-self: flex-end;
+  width: 350px;
+  margin: 8px 12px 0;
+  padding: 8px 10px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+}
+
+/* 2×2 网格（v2.4.7）。
+   ⚠ 这里**覆盖** css/style.css 里 .ag-topic-list 的「竖排 flex 列」——
+     那份是主窗口时代的样式，两列布局属于这一扇的形状，写在这里更清楚。
+   ⚠ grid-auto-rows: 1fr → 两行等高；否则「短的一行 + 折行的一行」
+     会一高一矮，看着像没对齐。 */
+.ag-topic-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 6px;
+}
+/* 网格里的 chip：撑满整格、内容居中（两列之后左对齐会显得两边空得不均匀）。
+   ⚠ min-width:0 必须有 —— grid 项默认 min-width:auto，
+     长句会把列撑开、把 2×2 撑成一宽一窄。 */
+.ag-topic-list .ag-topic {
+  width: auto;
+  min-width: 0;
+  min-height: 32px;
+  justify-content: center;
+  text-align: center;
+  padding: 6px 8px;
+  line-height: 1.35;
+  white-space: normal;
+  word-break: break-word;
+}
+/* 【自由聊天】原来是「虚线边 + 通栏」，进网格之后不再通栏。
+   margin-top 必须归零 —— 它是第二行第二格，不是「列表下方另一块」。 */
+.ag-topic-list .ag-topic-free { margin-top: 0; }
+
+/* 收起 / 展开那颗箭头（v2.4.7）。
+   ★ 收起之后必须还能点回来 —— 所以它跟「换一批」并排常驻在标题行里，
+     而不是跟着列表一起被 max-height 收掉。 */
+.ag-topics-fold {
+  flex: 0 0 auto;
+  width: 22px; height: 22px;
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 0;
+  border: 1px solid var(--line); border-radius: 999px;
+  background: transparent; color: var(--text-3);
+  cursor: pointer;
+  transition: color .13s var(--ease), border-color .13s var(--ease);
+}
+.ag-topics-fold:hover { color: var(--text); border-color: var(--line-strong); }
+.ag-topics-fold svg { width: 12px; height: 12px; transition: transform .2s var(--ease); }
+/* 收起时箭头转向右（=「点它展开」的方向）。 */
+.ag-topics.folded .ag-topics-fold svg { transform: rotate(-90deg); }
+
+/* ── 头部 ──────────────────────────────────────────────────────
+   这一行同时是**拖动把手**（见 js/pet-chat.js 的拖动实现）。
+   ⚠ 按钮不能被拖动逻辑吃掉：判定在 JS 里做了排除，
+     这里只负责给出「这一行可以按」的视觉暗示。 */
+.ag-head {
+  cursor: default;
+}
+.pc-head-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+/* 当前人设的一行摘要。
+   ★ 它只是**显示**，不是编辑器 —— 人设在主窗口设置页里改
+     （用户 2026-10-24 原话：「人设不是在设置里面自行改吗」）。
+     两个地方都能改 = 迟早改岔，所以这里只读 + 给一个去设置的入口。 */
+.pc-persona {
+  font-size: calc(11px * var(--ui-scale));
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 460px;
+  cursor: pointer;
+}
+.pc-persona:hover { color: var(--text-2); text-decoration: underline; }
+
+/* ── 没填 API Key 时的提示条 ────────────────────────────────────
+   ★ 用户 2026-10-24 拍板：「聊天窗里提示 + 去设置按钮」——
+     不是跳去主窗口设置页（那会让用户在桌宠这边突然失去上下文）。
+   ⚠ 默认 hidden（HTML 里写死的），填了 Key 就完全不该出现这条。 */
+.pc-nokey {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 5px 12px 0;
+  padding: 5px 10px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+}
+.pc-nokey[hidden] { display: none; }
+.pc-nokey-text {
+  flex: 1 1 auto;
+  font-size: calc(11.5px * var(--ui-scale));
+  color: var(--text-2);
+}
+.pc-nokey-btn {
+  flex: 0 0 auto;
+  padding: 4px 11px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-lo);
+  font: inherit;
+  font-size: calc(11.5px * var(--ui-scale));
+  cursor: pointer;
+  transition: background .13s var(--ease), color .13s var(--ease);
+}
+.pc-nokey-btn:hover { background: var(--accent); color: var(--on-accent); }
+
+/* ── 记录板与输入行在窄窗里的微调 ──────────────────────────────
+   .ag-log / .ag-input-row / .ag-topics 这些规则都在 css/style.css 里
+   （它们和主窗口设置页共用同一套视觉语言），这里只做**这一扇的微调**。
+
+   ⚠ .ag-log 是可滚动区 + flex:1 → **必须 min-height:0**
+     （MEMORY 布局第 2 条：长得太像保险，小队列正常、只有消息多了才炸）。
+   记录板在 600×460 的窗里比主窗口那个浮层矮不少，
+   所以把消息气泡的最大宽度放宽一点（78% → 86%），
+   让长回复不至于挤成一条窄柱。 */
+.ag-log { min-height: 0; }
+.ag-msg { max-width: 86%; }
+
+/* Chat stays readable in the fixed pet window; messages own the remaining height. */
+.ag-head { padding: 12px 16px; min-height: 66px; }
+.ag-title { font-size: 15px; letter-spacing: .04em; }
+.pc-persona { max-width: 340px; font-size: 10px; margin-top: 3px; }
+.pc-chat-state { font-size: 10px; color: var(--text-3); line-height: 1.5; }
+.pc-chat-state[data-kind="ready"] { color: var(--accent); }
+.pc-chat-state[data-kind="busy"] { color: var(--accent); }
+.pc-chat-state[data-kind="warn"] { color: var(--danger, var(--text-2)); }
+.ag-topics { width: calc(100% - 24px); max-width: 440px; margin-top: 10px; border-radius: 12px; }
+.pc-log-wrap { flex: 1 1 auto; min-height: 0; position: relative; display: flex; flex-direction: column; }
+.ag-log { padding: 16px; gap: 13px; scroll-behavior: auto; }
+.ag-msg { flex: 0 0 auto; border-radius: 13px; padding: 10px 13px; line-height: 1.65; user-select: text; cursor: text; }
+.ag-msg.user { border-bottom-right-radius: 4px; }
+.ag-msg.bot { border-bottom-left-radius: 4px; box-shadow: 0 2px 8px color-mix(in srgb, var(--text) 3%, transparent); }
+.ag-msg.sys { padding: 7px 10px; }
+.ag-msg.bot.thinking { color: var(--text-3); }
+.pc-msg-action { display: block; margin-top: 7px; padding: 2px 0; font: inherit; font-size: 10px; color: var(--text-3); cursor: pointer; text-align: left; }
+.pc-msg-action:hover { color: var(--accent); }
+.pc-msg-action:disabled { opacity: .4; cursor: default; }
+.pc-latest { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 7px 12px; border: 1px solid var(--line-strong); border-radius: 20px; background: var(--panel); color: var(--accent); font-size: 11px; box-shadow: var(--shadow-sm); cursor: pointer; }
+.pc-latest[hidden] { display: none; }
+.ag-input-row { padding: 10px 14px 5px; align-items: flex-end; gap: 9px; background: var(--panel); }
+.ag-input-row textarea { flex: 1 1 auto; min-width: 0; min-height: 38px; max-height: 96px; resize: none; box-sizing: border-box; padding: 9px 11px; border: 1px solid var(--line); border-radius: 11px; background: var(--panel-2); color: var(--text); font: inherit; font-size: 12px; line-height: 18px; outline: none; overflow-y: auto; user-select: text; }
+.ag-input-row textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.ag-input-row textarea::placeholder { color: var(--text-3); }
+.ag-send { width: 36px; height: 36px; border-radius: 11px; margin-bottom: 1px; }
+.pc-input-hint { flex: 0 0 auto; padding: 2px 16px 9px; font-size: 9px; color: var(--text-3); background: var(--panel); }
+.ag-topic:disabled { opacity: .5; cursor: default; }
+.pc-msg-action:focus-visible, .pc-latest:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .ag-msg, .ag-msg.bot.thinking::after { animation: none; } }
+
+/* Simplified chat: one status, a full-width topic region, and a quiet composer. */
+.pc { background: var(--panel); }
+.pc-left, .pc-pet-slot-inner { background: var(--panel-2); }
+.pc-pet-slot-inner { border-bottom: 0; }
+.pc-right { background: var(--panel); }
+.ag-head { min-height: 56px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+.ag-title { font-size: 15px; letter-spacing: 0; }
+.pc-persona { margin-top: 4px; font-size: 11px; }
+.ag-topics { align-self: stretch; flex: 0 0 auto; width: auto; max-width: none; margin: 0; padding: 10px 16px 11px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: var(--panel-2); }
+.ag-topics-head { justify-content: flex-start; margin-bottom: 8px; gap: 6px; }
+.ag-topics-title { flex: 0 0 auto; margin-right: 6px; text-align: left; font-weight: 600; letter-spacing: 0; color: var(--text-2); }
+.ag-topics-shuffle, .ag-topics-fold { min-height: 24px; border-radius: 7px; }
+.ag-topics-fold { width: 24px; }
+.ag-topic-list { gap: 6px; }
+.ag-topic-list .ag-topic { justify-content: flex-start; text-align: left; border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; min-height: 32px; background: var(--panel); color: var(--text-2); box-shadow: none; }
+.ag-topic-list .ag-topic:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.ag-topic-list .ag-topic-free { border-style: solid; color: var(--accent); }
+.ag-topics.folded { padding-bottom: 10px; }
+.ag-topics.folded .ag-topics-head { margin-bottom: 0; }
+.pc-log-wrap { background: var(--panel); }
+.ag-log { padding: 14px 16px; gap: 11px; }
+.ag-msg.bot { background: var(--panel-2); box-shadow: none; border: 1px solid var(--line-soft); }
+.ag-msg.user { background: var(--accent-soft); color: var(--text); }
+.ag-input-row { padding: 10px 16px 5px; border-top: 1px solid var(--line); }
+.ag-input-row textarea { border-radius: 10px; background: var(--panel-2); }
+.ag-send { border-radius: 10px; box-shadow: none; }
+.pc-pet-status[data-kind="warn"] .pc-pet-status-dot { background: var(--danger); }
+.pc-pet-status[data-kind="busy"] .pc-pet-status-dot { opacity: .65; }
+.pc-pet-status {
+  inset-inline: 7px; top: 165px; width: auto; min-height: 22px; padding: 2px 5px;
+  border-radius: 7px; background: var(--panel); border: 1px solid var(--line);
+}
+.pc-care { flex: 0 0 auto; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; padding: 7px 16px; border-bottom: 1px solid var(--line); font-size: 11px; color: var(--text-2); }
+.pc-care-affection { display: flex; align-items: center; gap: 5px; color: var(--accent-lo); font-weight: 550; }
+.pc-care-affection svg { width: 14px; height: 14px; }
+.pc-care-stats { display: flex; flex-wrap: wrap; gap: 4px; }
+.pc-care-stats[hidden] { display: none; }
+.pc-care-stats span { white-space: nowrap; padding: 3px 6px; border-radius: 5px; background: var(--panel-2); }
+.pc-care-stats b { color: var(--text); font-weight: 550; font-variant-numeric: tabular-nums; }
+#pcCareNote { flex-basis:100%; color:var(--danger); }
+#pcCareNote[hidden] { display:none; }
+.pc-pet-ops { top:194px; bottom:8px; padding:6px 0; gap:6px; overflow-y:auto; }
+.pc-op-btn { width:64px; height:40px; gap:7px; border-radius:10px; }
+.pc-op-btn svg { width:17px; height:17px; }
+.pc-op-label { font-size:11px; white-space:nowrap; }
+.pc-op-btn:disabled { opacity:.5; cursor:default; }
+.pc-op-btn[data-pc="close-pet"] { margin-top:4px; border-color:transparent; color:var(--text-3); }
