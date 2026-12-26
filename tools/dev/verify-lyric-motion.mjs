@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict';
+import {createCuePlan,lyricRevealFills,lyricSweepFills,buildSentenceTimeline,findLyricIndex,lyricHighlightStarts} from '../../js/lyric-timing.js';
+import {parseLRC} from '../../js/tags.js';
+const line={t:0,text:'轻轻听着风',words:[{t:0,text:'轻'},{t:.1,text:'轻'},{t:.6,text:'听着'},{t:2,text:'风'}]};
+const plan=createCuePlan(line,{t:4},4,800,true),widths=[20,20,20,20,20];
+assert.deepEqual(plan.cues.map(c=>c.start),[0,.1,.6,.6,2]);
+assert.deepEqual(lyricRevealFills(plan,.4,widths),[1,1,.5,0,0]);
+assert.deepEqual(lyricRevealFills(plan,.8,widths),[1,1,1,1,1]);
+assert.deepEqual(lyricSweepFills(plan,.05,widths),[.5,0,0,0,0]);
+const group=lyricSweepFills(plan,1.3,widths);
+assert.ok(Math.abs(group[2]-1)<1e-9&&Math.abs(group[3])<1e-9);
+const weighted=lyricSweepFills(plan,1.3,[20,20,10,30,20]);
+assert.ok(weighted[2]===1&&Math.abs(weighted[3]-1/3)<1e-9);
+assert.deepEqual(lyricRevealFills(plan,0,widths,true),[1,1,1,1,1]);
+const instant=createCuePlan(line,null,4,0,true);
+assert.deepEqual(lyricRevealFills(instant,0,widths),[1,1,1,1,1]);
+const plain=createCuePlan({t:0,text:'整句扫描'},null,4,800,false);
+assert.deepEqual(lyricRevealFills(plain,.4,[20,20,20,20]),[1,1,0,0]);
+assert.deepEqual(lyricSweepFills(plain,2,[20,20,20,20]),[0,0,0,0]);
+const paused=lyricSweepFills(plan,.65,widths);lyricSweepFills(plan,3,widths);
+assert.deepEqual(lyricSweepFills(plan,.65,widths),paused);
+const source = parseLRC('[00:01.000]<00:01.200>hello world <00:05.000>再见\n[00:08.000]听得见过　山车由远 渐近\n[00:12.000]作词：测试');
+const grouped = buildSentenceTimeline(source,20);
+assert.deepEqual(grouped.map(l=>[l.t,l.end,l.text]),[
+  [1,8,'hello world 再见'], [8,12,'听得见过　山车由远 渐近'], [12,20,'作词：测试']
+]);
+assert.equal(findLyricIndex(grouped,5),0,'Inline word time does not change the stage cue');
+assert.equal(findLyricIndex(grouped,7.999),0);
+assert.equal(findLyricIndex(grouped,8),1);
+assert.ok(!createCuePlan(grouped[0],grouped[1],20,800,true).atomic,'Original word timing remains available');
+assert.equal(createCuePlan(grouped[2],null,20,800).revealDuration,0);
+const repeated = buildSentenceTimeline(parseLRC('[00:01][00:03]原始 一行\n[00:03]同一时刻 后一行'),6);
+assert.deepEqual(repeated.map(l=>[l.t,l.text]),[[1,'原始 一行'],[3,'同一时刻 后一行']]);
+assert.deepEqual(lyricHighlightStarts({t:2,text:'早到',words:[{t:1,text:'早'},{t:3,text:'到'}]}),[]);
+assert.ok(createCuePlan({t:1,text:'坏时间',words:[{t:1,text:'坏'},{t:30,text:'时间'}]},null,10,800,true).atomic);
+console.log('PASS continuous sentence reveal, independent singing scan, proportional word groups, no guessed onsets, disabled/plain fallback, pause/seek and reduced motion');

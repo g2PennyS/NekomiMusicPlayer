@@ -1,0 +1,19 @@
+{
+  "_说明": "NekomiMusicPlayer 启动配置。改完保存，重启播放器生效。删掉本文件会恢复内置默认值。",
+
+  "volume": 0.8,
+  "muted": false,
+
+  "shuffle": false,
+  "repeat": "off",
+
+  "fadeMs": 120,
+  "gainDb": 0,
+
+  "scanOnStart": true,
+  "rememberQueue": true,
+
+  "view": "list",
+  "sortKey": "title",
+  "sortDir": "asc"
+}

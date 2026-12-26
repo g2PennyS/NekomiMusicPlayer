@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'self'; img-src 'self' data: blob: http://127.0.0.1:* anp-art:; media-src 'self' blob: http://127.0.0.1:* anp-art:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' http://127.0.0.1:* anp-art:">
+<title>NekomiMusicPlayer</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/library.css">
+<link rel="stylesheet" href="css/lyric-refresh.css">
+<link rel="stylesheet" href="css/listening-desk.css">
+<link rel="stylesheet" href="css/quick-find.css">
+<link rel="stylesheet" href="css/atlas.css">
+<link rel="stylesheet" href="css/immersive.css">
+<link rel="stylesheet" href="css/postcard.css">
+<link rel="stylesheet" href="css/nekomi.css">
+</head>
+<body>
+
+<div class="drag-strip"></div>
+
+<div id="app">
+
+  <!-- ══════════ 侧栏 ══════════ -->
+  <aside id="sidebar">
+    <div class="brand">
+      <button class="brand-home" data-action="go-home" aria-label="NekomiMusicPlayer · 返回启动页" title="返回启动页">
+        <span class="brand-text">
+          <b>Nekomi</b>
+          <span>MusicPlayer</span>
+        </span>
+      </button>
+      <!-- 左上角「返回上一页」：视图历史为空时由 JS 加上 disabled -->
+      <button class="back-btn" id="backBtn" data-action="view-back" title="返回上一页 (Alt+←)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+    </div>
+
+    <nav class="nav" id="nav">
+      <div class="nav-group">
+        <button class="nav-item" data-view="desk" title="唱片台 · 继续播放、翻看专辑和声音书签">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="2" y="4" width="20" height="16" rx="3"/><circle cx="10" cy="12" r="5"/><circle cx="10" cy="12" r=".9"/><path d="M18.5 8v5L17 15"/></svg>
+          <span class="nav-txt">唱片台</span>
+        </button>
+        <button class="nav-item" data-view="library">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          <span class="nav-txt">全部音乐</span>
+          <span class="nav-count" data-count="all"></span>
+        </button>
+        <button class="nav-item" data-view="albums">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r=".6" fill="currentColor"/></svg>
+          <span class="nav-txt">专辑</span>
+          <span class="nav-count" data-count="albums"></span>
+        </button>
+        <button class="nav-item" data-view="artists">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span class="nav-txt">艺人</span>
+          <span class="nav-count" data-count="artists"></span>
+        </button>
+        <button class="nav-item" data-view="folders">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+          <span class="nav-txt">文件夹</span>
+          <span class="nav-count" data-count="folders"></span>
+        </button>
+      </div>
+      <div class="nav-group nav-listening">
+        <div class="nav-label">聆听</div>
+        <button class="nav-item" data-view="atlas" title="音乐星图 · 从一首歌出发，规划听歌旅程（Ctrl+G）" aria-keyshortcuts="Control+g">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><ellipse cx="12" cy="12" rx="11" ry="5" transform="rotate(-33 12 12)"/><circle cx="12" cy="12" r="6.5"/><path d="M5 3v4M3 5h4m11 13v3m-1.5-1.5h3"/></svg>
+          <span class="nav-txt">音乐星图</span>
+        </button>
+        <button class="nav-item" data-view="mix" title="按可用时长，从本地曲库选歌">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="3"/><circle cx="8" cy="11" r="2.1"/><circle cx="16" cy="11" r="2.1"/><path d="M6 19l1.7-3h8.6l1.7 3M8 13h8"/></svg>
+          <span class="nav-txt">随心听</span>
+        </button>
+        <button class="nav-item" data-view="liked">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 5.6a5.2 5.2 0 0 0-7.4 0L12 7l-1.4-1.4a5.2 5.2 0 1 0-7.4 7.4L12 21.4l8.8-8.4a5.2 5.2 0 0 0 0-7.4z"/></svg>
+          <span class="nav-txt">我喜欢的</span>
+          <span class="nav-count" data-count="liked"></span>
+        </button>
+        <button class="nav-item" data-view="bookmarks" title="声音书签 · 按 Ctrl+D 收藏当前时间点或循环片段">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-4-7 4zM9 9v2m3-4v6m3-4v2"/></svg>
+          <span class="nav-txt">声音书签</span><span class="nav-count" id="bookmarkCount"></span>
+        </button>
+        <button class="nav-item" data-view="recent">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>
+          <span class="nav-txt">最近播放</span>
+        </button>
+        <button class="nav-item" data-view="most">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+          <span class="nav-txt">最多播放</span>
+        </button>
+      </div>
+
+      <div class="nav-group" id="playlistNav">
+        <div class="nav-label">播放组</div>
+        <div id="playlistItems"></div>
+        <button class="nav-item" data-action="new-playlist">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          <span class="nav-txt">新建播放组</span>
+        </button>
+        <button class="nav-item" data-action="new-smart-playlist">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+          <span class="nav-txt">新建智能歌单</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- 左下角三个入口：桌宠、迷你窗、设置。
+         「添加目录」已并入设置面板的「音乐目录」分组，
+         避免同一功能出现两处入口。
+
+         ★ 三个入口是**三种不同的关系**，别当成一样的：
+           · 迷你窗 = 主界面的替代形态（互斥，开小窗主界面让位）
+           · 桌宠   = 并存的桌面挂件（主界面照常开着，它飘在旁边）
+           · 设置   = 面板
+         两个播放形态挨在一起（同一行 .side-row），设置另起一行占满。
+
+         v2.3.0：桌宠 / 迷你窗 并排一行，各占一半。
+         这一整块的**上边缘**要和右边播放条里「歌曲信息」块的上边缘齐 ——
+         两侧都贴底，所以只要「行高 56（= .np-art 封面高）+ 下方留白 36
+         （= --nowbar-h 92 - 56）」就自然对齐。数字与推导见 css 的注释。 -->
+    <div class="sidebar-foot">
+      <div class="side-row">
+      <!-- 桌宠：飘在桌面上的一只会动的小挂件。和迷你窗最大的不同是
+           **不互斥** —— 关掉桌宠主界面连动都不动。点一下开 / 再点收。 -->
+      <button class="side-btn" data-action="pet" id="petBtn" title="桌宠：在桌面上放一只会动的小挂件，主界面照常开着">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><rect x="6.2" y="7.6" width="5" height="5" rx="1.4"/><path d="M13.6 9.2h3.6M13.6 12h3.6"/><circle cx="8.2" cy="16.6" r="1.5"/><path d="M12.4 15.4v2.4M11.2 16.6h2.4M15.4 15.2l1.8 1.4-1.8 1.4z"/></svg>
+        桌宠
+      </button>
+      <!-- 迷你窗：点一下切到「只有播放/切歌 + 一行歌词」的小窗（mini.html）。
+           两个窗口是互斥的两种外观 —— 切过去主界面会暂时让位，
+           双击小窗空白处（或按 Esc）切回来。 -->
+      <button class="side-btn" data-action="mini" id="miniBtn" title="迷你窗：切到只有播放/切歌和一行歌词的小窗（主界面会暂时让位）">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><rect x="5.6" y="8.1" width="7.8" height="7.8" rx="1.6"/><path d="M16.4 9.4h3M16.4 12h3M16.4 14.6h1.8"/></svg>
+        迷你窗
+      </button>
+      </div>
+      <button class="side-btn" data-action="settings" id="settingsBtn" title="设置">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 1 1-4 0v-.1A1.6 1.6 0 0 0 7.9 19.4l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.6 1.6 0 0 0 4 13.9H3.9a2 2 0 1 1 0-4H4a1.6 1.6 0 0 0 1.1-2.7l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.6 1.6 0 0 0 10 4.6V4.5a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0 1.1 2.7h.1a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.2.9z"/></svg>
+        设置
+      </button>
+    </div>
+  </aside>
+
+  <!-- ══════════ 顶栏 ══════════ -->
+  <header id="header">
+    <button class="simple-brand" data-action="simple-home" title="回到歌曲列表" aria-label="NekomiMusicPlayer · 回到歌曲列表">
+      <b>Nekomi</b><span>MusicPlayer</span>
+    </button>
+    <button id="simpleReturn" class="icon-btn" data-action="simple-home" title="回到简洁模式的歌曲列表" aria-label="回到歌曲列表">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <button class="icon-btn" id="navToggle" data-action="compact-nav" title="收起侧栏（Ctrl+B）" aria-label="收起侧栏" aria-controls="sidebar" aria-expanded="true" aria-keyshortcuts="Control+b">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="nav-arrow" d="m16 9-3 3 3 3"/></svg>
+    </button>
+    <div class="view-head">
+      <div class="view-title" id="viewTitle">全部音乐</div>
+      <div class="view-sub" id="viewSub"></div>
+    </div>
+
+    <div class="head-spacer"></div>
+
+    <button class="scope-chip" id="scopeChip" data-action="pick-scope" title="当前播放组 —— 点击切换（或者直接点侧栏的组）">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M4 12h10M4 18h10"/><path d="M17 14l3 3-3 3"/></svg>
+      <span id="scopeName">全部音乐</span>
+    </button>
+
+    <div class="search" id="searchBox">
+      <svg class="s-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input type="text" id="searchInput" placeholder="搜索曲库" aria-label="搜索歌曲、艺人、专辑或标签" spellcheck="false" autocomplete="off">
+      <button id="quickFindBtn" data-action="quick-find" title="全局查找歌曲、专辑、艺人、歌单和书签（Ctrl+K）" aria-label="全局查找" aria-haspopup="dialog" aria-keyshortcuts="Control+k">
+        <span>全局</span><kbd>Ctrl K</kbd>
+      </button>
+      <button class="s-clear" data-action="clear-search" title="清除">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="head-actions">
+      <button id="modeSwitch" data-action="toggle-simple" class="mode-switch" aria-keyshortcuts="Control+Shift+M" aria-pressed="false" title="切换简洁模式（Ctrl+Shift+M）">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M11 5v14M14.5 10H18m-3.5 4H17"/></svg>
+        <span>简洁模式</span>
+      </button>
+      <button id="simpleSettings" class="icon-btn" data-action="simple-settings" title="设置" aria-label="设置" aria-controls="settings"></button>
+      <!-- v2.3.0：面板内那颗 q-collapse 负责「收回」，顶栏这颗是唯一的「打开」入口。
+           两边共用同一个 toggleQueue，开合时下面会同步 title 与 .active ——
+           不同步的话收回后这颗还写着「播放队列」，方向就说不清了。 -->
+      <button class="icon-btn" id="qToggleBtn" data-action="toggle-queue" title="播放队列 (Ctrl+Q)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h12M3 12h12M3 18h8"/><path d="M18 12v7"/><circle cx="16" cy="19" r="2"/></svg>
+      </button>
+    </div>
+
+    <!-- 窗口控制 —— 主窗口是无边框的（frame:false），系统不画标题栏，
+         所以最小化/最大化/关闭得自己画。交互全部走 IPC 交给主进程。 -->
+    <div class="win-controls">
+      <button class="win-btn" data-action="win-min" title="最小化" aria-label="最小化">
+        <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><path d="M2.4 6h7.2"/></svg>
+      </button>
+      <button class="win-btn" id="winMaxBtn" data-action="win-max" title="最大化窗口" aria-label="最大化窗口">
+        <svg class="ic-max" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="2.4" y="2.4" width="7.2" height="7.2" rx="1.2"/></svg>
+        <svg class="ic-restore" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="2.2" y="4.4" width="5.4" height="5.4" rx="1.1"/><path d="M4.6 4.4V3.5a1.1 1.1 0 0 1 1.1-1.1h3.4a1.1 1.1 0 0 1 1.1 1.1v3.4a1.1 1.1 0 0 1-1.1 1.1h-.9"/></svg>
+      </button>
+      <button class="win-btn win-close" data-action="win-close" title="关闭" aria-label="关闭">
+        <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><path d="M3.1 3.1l5.8 5.8M8.9 3.1l-5.8 5.8"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ══════════ 主区域 ══════════ -->
+  <main id="main">
+    <nav id="simpleNav" aria-label="简洁模式导航">
+      <button data-action="simple-tab" data-arg="library">歌曲</button>
+      <button data-action="simple-tab" data-arg="liked">喜欢</button>
+      <button data-action="simple-tab" data-arg="recent">最近</button>
+      <button data-action="simple-playlists" aria-haspopup="menu">歌单<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m4 6 4 4 4-4"/></svg></button>
+      <span class="simple-spacer"></span>
+      <button data-action="simple-add" title="添加音乐" aria-label="添加音乐" aria-haspopup="menu"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button data-action="simple-more" title="更多功能" aria-label="更多功能" aria-haspopup="menu"><svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
+    </nav>
+    <div id="simpleSummary">
+      <span id="simpleCount"></span>
+      <button data-action="simple-reset" id="simpleReset" hidden>清除筛选</button>
+      <span class="simple-spacer"></span>
+      <button data-action="simple-locate" id="simpleLocate" title="定位当前曲目（Ctrl+J）" aria-label="定位当前曲目"><svg viewBox="0 0 24 24" width="17" height="17" stroke="currentColor" stroke-width="1.7" fill="none"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/></svg></button>
+      <button data-action="simple-shuffle" id="simpleShuffle" title="随机播放列表"><svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M16 3h5v5M4 20 21 3M16 21h5v-5M4 4l5 5m6 6 6 6"/></svg>随机播放</button>
+    </div>
+    <div class="view" id="view"></div>
+
+    <!-- ★★ v2.5.4：首屏骨架屏 ★★
+         为什么需要它（这是一个「感知性能」问题，不是「真实性能」问题）：
+
+         实测（tools/dev/probe-boot-trace.cjs）
+           render:first-paint   281ms   ← HTML 解析完，第一帧画出来了
+           render:boot:start   420ms   ← app.js 的模块图解析完，boot() 才开始
+           render:boot:render  558ms   ← renderAll() 画完列表
+
+         中间那 **139ms** 里，用户看到的是：
+           · 主窗口已经显示（不是启动窗了）
+           · 但 #view 是**空的** —— 一片空白
+           · 侧栏和顶栏在，但主区域什么都没有
+
+         用户的主观感受是「程序卡住了 / 白屏了」。
+         而实际上程序正在正常地读曲库、套主题。
+
+         骨架屏的作用：让这 139ms 里屏幕上有**内容的形状**，
+         而不是一片空白。内容就位时骨架淡出、真实列表淡入 ——
+         两者的行高、间距对齐，所以看起来是「填上了」而不是「换掉了」。
+
+         ★ 关键设计：骨架是**静态 HTML**，不依赖任何 JS。
+           理由：JS 要等模块图解析完才能跑（那正是我们要填的 139ms），
+           用 JS 画骨架等于「等雨下了才撑伞」。
+           → 骨架必须写在 index.html 里，浏览器一解析完就有。
+
+         ★ 骨架的行数与真实列表一致（8 行），
+           这样真实内容出现时不会把下面的东西顶下去。
+
+         ★ 谁来撤掉它：js/boot-mark.js 在 boot 完成后派发一个自定义事件，
+           app.js 监听它 → 骨架淡出、#view 淡入。
+           （放在 boot-mark.js 里是因为它是首屏最早跑起来的脚本，
+             正好顺手把这件事的「通知端」准备好。） -->
+    <div id="skeleton" class="skeleton" aria-hidden="true">
+      <div class="sk-row">
+        <span class="sk-cover"></span>
+        <span class="sk-lines"><i class="sk-l1"></i><i class="sk-l2"></i></span>
+      </div>
+      <div class="sk-row">
+        <span class="sk-cover"></span>
+        <span class="sk-lines"><i class="sk-l1"></i><i class="sk-l2"></i></span>
+      </div>
+      <div class="sk-row">
+        <span class="sk-cover"></span>
+        <span class="sk-lines"><i class="sk-l1"></i><i class="sk-l2"></i></span>
+      </div>
+      <div class="sk-row">
+        <span class="sk-cover"></span>
+        <span class="sk-lines"><i class="sk-l1"></i><i class="sk-l2"></i></span>
+      </div>
+      <div class="sk-row">
+        <span class="sk-cover"></span>
+        <span class="sk-lines"><i class="sk-l1"></i><i class="sk-l2"></i></span>
+      </div>
+      <div class="sk-row">
+        <span class="sk-cover"></span>
+        <span class="sk-lines"><i class="sk-l1"></i><i class="sk-l2"></i></span>
+      </div>
+    </div>
+
+    <!-- 歌词 -->
+    <section id="lyrics" class="hidden">
+      <!-- 动态背景层。独立于 .ly-head / .ly-body，铺满整块面板并在它们**之下**
+           （z-index 0，内容是 1）。背景内容由 js/lyric-bg.js 运行时写进
+           CSS 变量，这里只提供挂载点 —— 见那个文件顶部的「插入接口」说明。 -->
+      <div class="ly-bg" id="lyBg" aria-hidden="true"></div>
+      <canvas id="imWash" width="36" height="36" aria-hidden="true"></canvas>
+      <div class="ly-head">
+        <div class="ly-meta">
+          <div class="ly-title" id="lyTitle">歌词</div>
+          <div class="ly-artist" id="lyArtist" hidden></div>
+        </div>
+        <button class="im-switch" data-action="im-toggle" title="切换沉浸播放（Ctrl+I）" aria-pressed="false" aria-keyshortcuts="Control+i">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><rect x="5.5" y="8.5" width="6.5" height="7" rx="1"/><path d="M15 9h4m-4 3h3m-3 3h4"/></svg>
+          <span>沉浸</span>
+        </button>
+        <button class="icon-btn" data-action="bookmark-card" title="用当前歌词或片段制作明信片" aria-label="制作歌词明信片">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2" y="4" width="20" height="16" rx="2"/><circle cx="8" cy="10" r="2"/><path d="m3 18 5-4 3 2 5-6 6 7"/></svg>
+        </button>
+        <button class="icon-btn" data-action="bookmark-line" title="收藏当前歌词，或记下此刻" aria-label="收藏当前歌词，或记下此刻">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-4-7 4zM9 10h6m-3-3v6"/></svg>
+        </button>
+        <button class="icon-btn" data-action="lyric-skin-menu" aria-expanded="false" aria-controls="lySkins" title="歌词背景" aria-label="歌词背景">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 100 18h1.6a2.4 2.4 0 000-4.8H13a2 2 0 01-2-2 2 2 0 012-2h4.2a4.3 4.3 0 004.3-4.3A9 9 0 0012 3z"/><circle cx="7.6" cy="10.2" r="1"/><circle cx="11.6" cy="7.4" r="1"/></svg>
+        </button>
+        <button class="icon-btn" data-action="lyric-options" title="歌词设置" aria-label="歌词设置" aria-expanded="false" aria-controls="lyOptions">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="m9 3 .6-1h4.8l.6 3 2 .9 2.8-1 2.4 4.2-2.2 2v2l2.2 2-2.4 4.2-2.8-1-2 .9-.6 2.8H9.6L9 19l-2-.9-2.8 1-2.4-4.2L4 13v-2L1.8 9l2.4-4.2 2.8 1L9 5z"/></svg>
+        </button>
+        <button class="icon-btn" data-action="close-lyrics" title="收起歌词 (Esc)" aria-label="收起歌词">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+      </div>
+      <div class="ly-popover ly-options" id="lyOptions" role="group" aria-labelledby="lyOptionsTitle">
+        <div class="ly-options-heading">
+          <h3 class="ly-popover-title" id="lyOptionsTitle">歌词设置</h3>
+          <span class="ly-mode-tag" id="lyOptionsMode">舞台</span>
+        </div>
+        <div class="ly-option-group stage-only-options">
+          <div class="ly-option-row">
+            <label for="lyAppearance">歌词出现速度</label>
+            <output class="ly-value" data-appearance-value for="lyAppearance">0.80 秒</output>
+          </div>
+          <div class="set-range ly-appearance-control"><input id="lyAppearance" type="range" min="0" max="2400" step="50" value="800" data-set="lyricAppearanceMs" aria-describedby="lyAppearanceHint"></div>
+          <p class="ly-option-note" id="lyAppearanceHint">向左调快，设为零时整句立即出现。音游模式的短句会自动缩短入场。</p>
+        </div>
+        <div class="ly-option-group scroll-only-options">
+          <div class="ly-option-row ly-word-option">
+            <div><label id="lyWordLabel">逐字变色</label><p class="ly-option-note" id="lyWordHint"></p></div>
+            <button type="button" class="switch" data-set="lyricWordHighlight" role="switch" aria-labelledby="lyWordLabel" aria-describedby="lyWordHint" aria-checked="false"></button>
+          </div>
+        </div>
+        <div class="ly-option-group stage-only-options">
+          <h4 class="skin-heading">舞台字效</h4>
+          <button type="button" class="btn" data-action="stage-game-preset">一键启用音游风格</button>
+          <div class="ly-option-row"><label for="lyStageStyle">文字样式</label><select class="input-sel" id="lyStageStyle" data-stage-select data-default="inherit" data-set="lyricStageStyle"><option value="inherit">跟随文字设置</option><option value="plain">纯色</option><option value="outline">描边</option><option value="neon">柔光</option><option value="shadow">投影</option><option value="duotone">双色强调</option></select></div>
+          <div class="ly-option-row"><label for="lyStageMotion">入场动效</label><select class="input-sel" id="lyStageMotion" aria-describedby="lyStageMotionHint" data-stage-select data-default="none" data-set="lyricStageMotion"><option value="none">从左向右显现</option><option value="fade">淡入</option><option value="rise">轻推入场</option><option value="zoom">缩放聚焦</option><option value="spread">字距收拢</option><option value="tilt">倾斜归位</option><option value="ripple">波纹入场</option><option value="flip">翻转展开</option><option value="random">每句随机</option></select></div>
+          <div class="ly-option-row ly-stage-preview">
+            <p class="ly-option-note" id="lyStageMotionHint">切换后预览当前句的入场效果。</p>
+            <button type="button" class="btn" data-action="stage-motion-replay" aria-describedby="lyStageMotionHint">重播动效</button>
+          </div>
+          <div class="ly-option-row"><label>音游切换</label><button type="button" class="switch" data-set="lyricStageGame" role="switch" aria-label="音游切换" aria-checked="false"></button></div>
+          <p class="ly-option-note">大小字错层、竖列、推拉甩镜和描边残影。</p>
+        </div>
+        <div class="ly-option-group">
+          <div class="ly-option-row stage-only-options"><label>显示上一句和下一句</label><button type="button" class="switch" data-set="lyricShowCues" role="switch" aria-label="显示上一句和下一句" aria-checked="true"></button></div>
+          <div class="ly-option-row"><label>显示左上曲名</label><button type="button" class="switch" data-set="lyricShowTitle" role="switch" aria-label="显示左上曲名" aria-checked="true"></button></div>
+          <div class="ly-option-row"><span>歌词来源</span><span class="ly-src" id="lySrc"></span></div>
+          <div class="ly-option-actions">
+            <button class="btn" data-action="find-in-lyrics">在歌词中查找…</button>
+            <button class="btn" data-action="search-lyric" title="支持 LRC、TTML 和带时间轴的 TXT">查找本地歌词…</button>
+            <button class="btn" data-action="lyric-repair-toggle" aria-controls="lyRepair" aria-expanded="false">歌词校时</button>
+          </div>
+          <div class="ly-repair" id="lyRepair" hidden>
+            <div class="ly-shift-stepper">
+              <button data-action="lyric-shift" data-arg="-1">提前 0.2 秒</button>
+              <output id="lyShiftValue" aria-live="polite">0.0 秒</output>
+              <button data-action="lyric-shift" data-arg="1">延后 0.2 秒</button>
+            </div>
+            <div class="ly-option-actions">
+              <button data-action="lyric-shift-apply">应用并保存</button>
+              <button data-action="lyric-shift-cancel">取消预览</button>
+              <button data-action="lyric-shift-restore">恢复原歌词</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- v2.5.3：歌词皮肤浮层挪到 **#lyrics 的直接子级**（原来挂在 .ly-head 里）。
+           ★ 为什么必须挪 —— 这是一条实测出来的层叠陷阱：
+             .ly-head 有 position:relative + z-index:1 ⇒ 它自己是一个
+             **stacking context**；浮层的 z-index:4 只在这个 context **内部**排序，
+             对外它仍然只是「z-index:1 的 .ly-head」的一部分。
+             而 .ly-body 同样是 z-index:1，且在 DOM 里排在 .ly-head **后面** ——
+             同级同 z-index 时后画的赢 ⇒ 浮层被 .ly-body 盖住。
+             .ly-body 虽然透明，**照样是 hit target** ⇒ 「看得见、点不动」。
+             （实测命中：elementFromPoint(chip 中心) = DIV.ly-scroll，5 颗全中。）
+           #lyrics 本身有 isolation:isolate（干净的 context），
+           浮层放这儿 + z-index:2 就能稳稳压过 .ly-body 的 1。 -->
+      <div class="ly-popover ly-skins" id="lySkins" role="group" aria-label="歌词背景"></div>
+      <div class="ly-body">
+        <div id="imRecord" aria-label="沉浸播放" role="group">
+          <div class="im-sleeve">
+            <div class="im-cover">
+              <div id="imArtwork" aria-hidden="true"></div>
+              <div class="im-transport im-cover-keys">
+                <button data-action="im-prev" title="上一首（←）" aria-label="上一首">
+                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 5h2v14H5zM19 5.2v13.6L8.5 12z"/></svg>
+                </button>
+                <button data-action="im-play" aria-label="播放" title="播放"></button>
+                <button data-action="im-next" title="下一首（→）" aria-label="下一首">
+                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17 5h2v14h-2zM5 5.2v13.6L15.5 12z"/></svg>
+                </button>
+              </div>
+            </div>
+            <div class="im-details">
+              <div class="im-id"><span id="imFormat"></span><span id="imYear"></span></div>
+              <div class="im-name" id="imTitle"></div>
+              <div class="im-artist" id="imArtist"></div>
+            </div>
+          </div>
+          <div class="im-mixer">
+            <div class="im-seek">
+              <canvas id="imLevels" width="400" height="40" aria-hidden="true"></canvas>
+              <input id="imPosition" type="range" aria-label="频谱播放进度" min="0" step="0.1" value="0" max="1">
+              <output id="imHint" for="imPosition" hidden></output>
+              <div class="im-clock" aria-hidden="true"><span id="imElapsed"></span><span id="imTotal"></span></div>
+            </div>
+            <div class="im-transport">
+              <button data-action="im-fav" title="我喜欢的（L）" aria-label="我喜欢的"></button>
+              <button data-action="im-atlas" title="从这首歌探索星图" aria-label="从这首歌探索星图"></button>
+            </div>
+          </div>
+        </div>
+        <div class="ly-scroll" id="lyScroll"></div>
+        <div id="imLater">
+          <div class="im-later-heading"><span>接下来</span><button type="button" data-action="im-import">导入歌词</button></div>
+          <div id="imQueue"></div>
+        </div>
+        <div class="ly-stage hidden" id="lyStage" role="group" aria-label="舞台歌词">
+          <div class="stage-eyebrow" aria-hidden="true"><span>歌词舞台</span><span class="stage-count"></span></div>
+          <canvas aria-hidden="true"></canvas>
+          <div class="stage-cues">
+            <button class="stage-prev" data-action="stage-seek" title="跳到上一句">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m14 7-5 5 5 5"/></svg><span><small>上一句</small><b></b></span>
+            </button>
+            <button class="stage-next" data-action="stage-seek" title="跳到下一句">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m10 7 5 5-5 5"/></svg><span><small>下一句</small><b></b></span>
+            </button>
+          </div>
+        </div>
+        <!-- 自己翻歌词时浮出来的「回到当前句」；平时 hidden，由 JS 加 .show -->
+        <button class="ly-resume" id="lyResume" data-action="lyric-resume" title="立刻回到正在唱的那一句">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>
+          <span>回到当前句</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- v2.4.2：桌宠对话面板**整块搬走了**。
+         用户 2026-10-24 原话：「对话是不是加在主界面了，是要跟桌宠对话，
+         人设也是桌宠的」+「不留主窗口，放桌宠里面」
+         → 聊天界面（记录板 + 输入框 + 3 个随机话题 + 最下方【自由聊天】）
+           全部搬到独立的**桌宠对话面板窗**（pet-chat.html）。
+         主窗口这边只留设置页里的「人设 / 模型 / Key / 清记忆」。
+
+         ★ 为什么必须搬走而不是「两边都留一份」：
+           两个地方都能改人设、能发消息 = 迟早改岔；
+           而记录板、输入框这套 UI 复制一遍要维护两份。
+           → 单一真源：聊天 UI 只有那一扇窗，Agent 只有主窗口那一份。 -->
+
+    <!-- 设置 -->
+    <section id="settings" class="hidden">
+      <div class="set-head">
+        <h2>设置</h2>
+        <nav class="set-tabs" aria-label="设置分类"><div class="set-tabs-row" id="setTabs" role="tablist"></div></nav>
+        <button class="btn ghost" data-action="open-data-dir">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+          数据目录
+        </button>
+        <button class="icon-btn" data-action="close-settings" title="关闭 (Esc)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+      </div>
+      <!-- 分类条（v2.5.3）：13 个组收成 6 个二级分类。
+           放在 .set-body **外面** —— 放里面就得靠 sticky，
+           而 sticky 盖在内容上时第一组正好被压在下面。 -->
+      <div class="set-body" id="setBody"></div>
+      <!-- 说明气泡：鼠标停在设置名上时由 app.js 把说明搬进来 -->
+      <div id="setTip"></div>
+    </section>
+  </main>
+
+  <!-- ══════════ 播放队列 ══════════ -->
+  <aside id="queue" aria-label="播放队列" inert>
+    <div class="q-head">
+      <h2>播放队列</h2>
+      <span class="qh-count" id="qCount"></span>
+      <button class="icon-btn" data-action="save-queue-playlist" title="队列另存为歌单" aria-label="队列另存为歌单" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 11h16M4 16h7m5 2h6m-3-3v6"/></svg>
+      </button>
+      <button class="icon-btn" data-action="clear-queue" title="清空队列">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13"/></svg>
+      </button>
+      <!-- v2.3.0：收回。顶栏那颗 toggle-queue 才是「打开」，这里只负责收回去 ——
+           两边都有的话顶栏那颗就该改名「展开」而不是「播放队列」，
+           而同一个开关出现在两个地方、只有一个方向，也是假状态。
+           收起后焦点/hover 状态由 toggleQueue 里的按钮高亮同步。 -->
+      <button class="icon-btn q-collapse" id="qCollapseBtn" data-action="close-queue"
+              title="收回队列" aria-label="收回队列">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M14 6l-6 6 6 6"/>
+        </svg>
+      </button>
+    </div>
+    <div class="q-tabs">
+      <button class="q-tab active" data-qtab="queue">接下来播放</button>
+      <button class="q-tab" data-qtab="history">播放历史</button>
+    </div>
+    <div class="q-tools" id="qTools">
+      <div class="q-find">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="M20 20l-4.5-4.5"/></svg>
+        <input type="search" id="qSearch" placeholder="搜索队列" aria-label="搜索队列" spellcheck="false" autocomplete="off">
+      </div>
+      <button class="icon-btn" data-action="queue-locate" aria-label="定位正在播放的歌曲" title="定位正在播放的歌曲">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
+      </button>
+    </div>
+    <div class="q-body" id="qBody"></div>
+  </aside>
+
+  <!-- ══════════ 播放条 ══════════ -->
+  <footer id="nowbar">
+    <div class="np-info">
+      <!-- 封面 / 曲名区域都可点开歌词：加 role+tabindex 让键盘用户也能用 -->
+      <div class="np-art" id="npArt" role="button" tabindex="0" title="展开歌词" aria-label="展开歌词">
+        <div class="ph" style="background:#2b6e6b">♪</div>
+      </div>
+      <div class="np-meta" id="npMeta" role="button" tabindex="0" title="展开歌词" aria-label="展开歌词">
+        <div class="np-title idle" id="npTitle">未在播放</div>
+        <div class="np-artist idle" id="npArtist">从「全部音乐」里挑一首开始</div>
+      </div>
+      <button class="np-fav" id="npFav" title="喜欢 (L)" style="display:none">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 5.6a5.2 5.2 0 0 0-7.4 0L12 7l-1.4-1.4a5.2 5.2 0 1 0-7.4 7.4L12 21.4l8.8-8.4a5.2 5.2 0 0 0 0-7.4z"/></svg>
+      </button>
+      <button id="simpleLine" data-action="simple-lyric" aria-label="打开歌词"></button>
+    </div>
+
+    <div class="np-center">
+      <div class="np-btns">
+        <button class="icon-btn" id="segmentBtn" data-action="segment-menu" title="A–B 片段循环" aria-label="A–B 片段循环" aria-expanded="false" aria-haspopup="menu" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+            <path d="M2 16l3-8 3 8M3 13h4m7-5h3.5a2 2 0 010 4H14m0-4v8h4a2 2 0 000-4m-8 0h1"/>
+            <path d="M3 5h17l-2-2M20 19H3l2 2"/>
+          </svg>
+        </button>
+        <button class="icon-btn" data-action="toggle-shuffle" title="随机播放 (S)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M4 20L21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg>
+        </button>
+        <button class="icon-btn" data-action="prev" title="上一首 (←)">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h2v14H7zM20 5l-10 7 10 7z"/></svg>
+        </button>
+        <button class="play-btn" data-action="toggle-play" title="播放 / 暂停 (空格)">
+          <svg class="i-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>
+          <svg class="i-pause" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h3.4v14H7zM13.6 5H17v14h-3.4z"/></svg>
+        </button>
+        <button class="icon-btn" data-action="next" title="下一首 (→)">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M15 5h2v14h-2zM4 5l10 7-10 7z"/></svg>
+        </button>
+        <button class="icon-btn" data-action="cycle-repeat" title="循环模式 (R)">
+          <svg id="repeatIco" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+        </button>
+        <button class="icon-btn" id="sleepBtn" data-action="sleep-menu" title="睡眠定时" aria-label="睡眠定时" aria-haspopup="menu" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5l3 2"/></svg>
+        </button>
+      </div>
+      <div class="np-progress">
+        <button class="time-lbl time-toggle" id="tCur" data-action="toggle-remaining-time" title="点击显示剩余时间" aria-pressed="false">0:00</button>
+        <div class="slider" id="seekSlider" data-slider="seek">
+          <div class="s-track">
+            <div class="s-buf" id="seekBuf"></div>
+            <div class="s-fill" id="seekFill"></div>
+            <div class="seek-bookmarks" id="seekBookmarks" aria-hidden="true"></div>
+            <div class="seek-segment" id="seekSegment" hidden></div>
+            <div class="s-knob" id="seekKnob"></div>
+          </div>
+          <div class="seek-preview" id="seekPreview" hidden>
+            <span class="seek-preview-time" id="seekPreviewTime"></span>
+            <span class="seek-preview-lyric" id="seekPreviewLyric" hidden></span>
+          </div>
+        </div>
+        <span class="time-lbl" id="tDur">0:00</span>
+      </div>
+    </div>
+
+    <div class="np-right">
+      <button class="icon-btn" data-action="toggle-lyrics" title="歌词 (Ctrl+L)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16M4 10h10M4 15h16M4 20h7"/></svg>
+      </button>
+      <button class="icon-btn" data-action="toggle-mute" id="muteBtn" title="静音 (M)">
+        <svg id="volIco" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+      </button>
+      <div class="slider vol-slider" id="volSlider" data-slider="vol">
+        <div class="s-track">
+          <div class="s-fill" id="volFill"></div>
+          <div class="s-knob" id="volKnob"></div>
+        </div>
+      </div>
+      <!-- v2.3.0：均衡器入口。纯图形（**不写文字** —— 这一行已经挤了
+           静音/音量/全屏三样东西）。点它向上弹预设列表。
+
+           v2.3.1 按用户给的参考图改成**经典三推子**（低/中/高三根竖线 +
+           三个方块滑块），并且**去掉了四周那个长方形外框**。
+           ⚠️ 为什么原来是「外框 + 一条 polyline」：那是 v2.3.0 想画「十段增益的
+              大致形状」，但 18px 宽分十段每段不到 2px，在 15px 高的框里
+              根本分辨不出来（见 MEMORY「SVG 图标」那条）。
+              三推子只有 3 根线，每根有 5px 以上，缩到这么小还认得出。
+           ⚠️ 为什么必须 preserveAspectRatio="none" 去掉：外框删了以后图形
+              是三根独立的竖线，viewBox 24x16 会被拉伸成非等比，
+              所以这里保留 none（竖线拉伸后仍是竖线，不影响观感）。
+           滑块位置由 js/app.js 的 paintEqIcon 按**低/中/高三段平均**算。 -->
+      <button class="icon-btn eq-pick-btn" id="eqPickBtn" data-action="eq-pick"
+              title="均衡器：点一下挑预设" aria-label="均衡器预设" aria-haspopup="true" aria-expanded="false">
+        <svg class="eq-ico" viewBox="0 0 24 16" preserveAspectRatio="none" aria-hidden="true">
+          <g id="eqIcoBars"></g>
+        </svg>
+      </button>
+      <!-- v2.3.2：真全屏。v2.3.1 之前这里只是把侧栏/顶栏变透明（假全屏，
+           窗口还有边框、还压在任务栏上）。现在走主进程 setFullScreen。
+           全屏里播放条默认藏在屏幕最底下，鼠标挪到底边才升起来 ——
+           这条逻辑在 js/app.js 的 bindFsBar / fsBarShouldShow。
+
+           ★ v2.3.5：**退出全屏就复用这一颗按钮**，不进全屏是「进入」，全屏时
+             图标/title 变成「退出全屏」（图标由 body.fs-lyrics 切，
+             title/aria 由 js 的 syncFsExitAffordance 切）。
+             这一颗是播放条**本来就有**的控件 —— 不新增元素、不新增图层、
+             不新增 z-index，也不需要第二套显隐逻辑。
+             v2.3.3 试过在顶栏那三颗窗口按钮上复用，v2.3.4 又把 .win-controls
+             整组 position:fixed 捞到右上角；用户两次都指出「还是单独做了一层」——
+             因为顶栏在全屏里整体是隐藏的，把里面的东西捞出来单放，本质还是外挂。
+             这颗从一开始就在播放条里，不需要捞。 -->
+      <button class="icon-btn" id="fsBtn" data-action="toggle-fs" title="全屏歌词 (F) · 鼠标移入下方控制栏区域展开" aria-label="全屏播放">
+        <svg class="ic-fs-enter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+        <svg class="ic-fs-exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v4a1 1 0 0 1-1 1H4M15 4v4a1 1 0 0 0 1 1h4M9 20v-4a1 1 0 0 0-1-1H4M15 20v-4a1 1 0 0 1 1-1h4"/></svg>
+      </button>
+    </div>
+  </footer>
+
+</div>
+
+<div id="menu" class="menu"></div>
+
+<!-- 「编辑歌曲信息」弹窗：逐首歌换封面 + 改标题/艺人的地方。
+     内容由 app.js 渲染，这里只是个壳。 -->
+<div id="tinfo"></div>
+<!-- 「新建播放组 / 重命名」的输入框：内容由 app.js 渲染。
+     window.prompt 在 Electron 里是阻塞式系统弹窗，窗口不在前台时
+     会被直接跳过、立刻返回 null，所以这里自己做一个。 -->
+<div id="ask"></div>
+
+<div id="overlay">
+  <div class="spinner"></div>
+  <div class="o-text" id="oText">正在扫描…</div>
+  <div class="o-sub" id="oSub"></div>
+</div>
+
+<div id="toasts"></div>
+
+<!-- 批量补封面/歌词的进度条。
+     刻意做成一条贴在底部的细条、且不挡操作：这是后台任务，
+     用户该能一边听歌一边干别的。要能停 —— 几百首跑起来
+     没有刹车是不可接受的。 -->
+<!-- v2.3.3：全屏的退出口搬回原生 UI，不再单独加一层浮层。
+     v2.3.2 那一版在 body 底下挂了个 position:fixed 的独立按钮（就是这里原来的 fsExitBtn），
+     视觉上是个不属于任何面板的悬空药丸 —— 是补丁，不是设计。
+     现在改成：全屏时**顶栏那三颗原生窗口按钮照常留在右上角**，
+     其中「最大化/还原」那颗在全屏下变成「退出全屏」（Windows 自己也是这个惯例：
+     真全屏下标题栏只剩「还原」和「关闭」，点了就是退出全屏）。
+     → 少一个元素、少一层 z-index，也不用维护第二套显隐逻辑。 -->
+
+<div id="metaBar">
+  <div class="mb-text">正在补…</div>
+  <div class="mb-track"><div class="mb-fill"></div></div>
+  <button class="mb-stop" data-action="auto-meta-stop" title="停下来（已经补好的会留着）">停止</button>
+</div>
+
+<!-- ★ 启动打点（v2.5.4）：第一帧真正画出来的那一刻。
+     必须放在 app.js **之前**，而且是普通 <script>（不是 type="module"）：
+       · module 是 defer 的，要等依赖图解析完 —— 那时布局已开始，量晚了
+       · 普通 script 解析到就执行，正好卡在「DOM 刚解析完、首帧未画」
+     为什么单独一个文件而不是内联：CSP 是 script-src 'self'，
+     内联脚本一律被挡（第一版内联，结果这个点从来没上报过）。
+
+     详见 js/boot-mark.js 顶上的说明。 -->
+<script src="js/boot-mark.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

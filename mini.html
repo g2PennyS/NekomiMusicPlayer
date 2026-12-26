@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<!-- CSP 和主窗口同一套：图片多两个来源 ——
+     data: 是封面和主题里的内嵌图，anp-art: 是主题的「本地文件引用」
+     （6MB 以内的大动图走这条路，见 js/theme-tokens.js 的 IMAGE_FILE_MAX_BYTES）。 -->
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'self'; img-src 'self' data: blob: http://127.0.0.1:* anp-art:; media-src 'self' blob: http://127.0.0.1:* anp-art:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' http://127.0.0.1:* anp-art:">
+<title>NekomiMusicPlayer · 迷你</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/mini.css">
+</head>
+<body>
+
+<!-- 迷你窗。整块都不设 app-region:drag —— 那块区域会把鼠标事件整个吞掉，
+     双击和右键就都做不出来了。拖动改成手动实现（见 js/mini.js）：
+     按住「按钮和菜单以外」的任何地方（**包括左边这块装饰方块**）拖就是了。
+     贴住窗口边缘 / 四角再拖 = 改大小（光标会变成缩放箭头作提示），
+     大小和位置由主进程记着，下次打开还是这个样子。
+     没有最小化 / 最大化 / 关闭按钮，这是刻意的 ——
+     回主播放器靠双击空白处、Esc、右键菜单三条，退出程序在右键菜单里。 -->
+<div class="mini" id="mini">
+
+  <!-- 左边 1:1 的美化方块。
+       主题里配了「迷你窗方块」就用主题的（图 / 纯色都可以），
+       没配就退回这首歌的封面；连封面都没有才是那个「N」字占位。
+       它同时也是最好按的拖动把手（整块 1:1 都是），所以 title 要写清楚。 -->
+  <div class="mini-art" id="miniArt" title="拖动这里移动小窗 · 双击回到主播放器">
+    <img class="mini-cover" id="miniCover" alt="" draggable="false" hidden>
+    <span class="mini-ph" id="miniPh">N</span>
+  </div>
+
+  <div class="mini-side">
+    <!-- 歌名 + 歌手挤在**同一行**：右半边是「歌名 / 歌词 / 按钮」三块，
+         歌词那块自己还能按窗口高度显示 1~5 行，再给歌手分一行出去
+         它就真的没地方站了。
+         分开成两个 span 是为了让歌手能自己用次级色、字号小一档，
+         长歌名省略的时候也只吃歌名那一半。 -->
+    <div class="mini-title" id="miniTitle"><span class="mt-name" id="miniTitleName">未在播放</span><span class="mt-artist" id="miniTitleArtist"></span></div>
+    <!-- 歌词区：单行，整句要完整露出来。
+         窗口拉大时字号跟着变大，一行装不下时把这一句的字号往下调。
+         换句时整个视窗平滑上滚，观感和主窗口那块歌词一致。 -->
+    <div class="mini-lyric idle" id="miniLyric"><div class="ml-roll" id="miniLyricRoll"></div></div>
+
+    <div class="mini-btns">
+      <button class="mini-btn" data-mc="prev" title="上一首" aria-label="上一首">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h2v14H7zM20 5l-10 7 10 7z"/></svg>
+      </button>
+      <button class="mini-btn play" data-mc="toggle" title="播放 / 暂停 (空格)" aria-label="播放 / 暂停">
+        <svg class="i-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>
+        <svg class="i-pause" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h3.4v14H7zM13.6 5H17v14h-3.4z"/></svg>
+      </button>
+      <button class="mini-btn" data-mc="next" title="下一首" aria-label="下一首">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M15 5h2v14h-2zM4 5l10 7-10 7z"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- 右键菜单。窗里没有关闭键，这里就是「怎么回去 / 怎么退干净」的说明书。 -->
+<div class="mini-menu" id="miniMenu">
+  <button data-mm="main">切换回主播放器</button>
+  <button data-mm="quit">退出「安」</button>
+</div>
+
+<script type="module" src="js/mini.js"></script>
+</body>
+</html>

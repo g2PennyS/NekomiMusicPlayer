@@ -1,0 +1,43 @@
+dialog.postcard {
+  margin: auto; padding: 0; width: min(840px,92vw); border: 1px solid var(--line);
+  color: var(--text); background: var(--panel); border-radius: 19px;
+  box-shadow: 0 20px 90px #0005; max-height: 93vh; overflow: hidden;
+}
+.postcard::backdrop { background: #060f1680; backdrop-filter: blur(7px); }
+.post-shell {
+  display: grid; grid-template-columns: minmax(0, 1fr) 342px;
+  height: min(638px, 90vh); font-size: calc(13px * var(--ui-scale));
+}
+.post-proof {
+  display: grid; place-items: center; min-height: 0; padding: 30px;
+  background: radial-gradient(ellipse at 50% 27%, var(--panel-hover), var(--bg-tint) 91%);
+}
+.post-proof canvas { display: block; width: min(100%, calc(72vh - 54px)); aspect-ratio: 4 / 5; box-shadow: 0 16px 42px #08142a42; }
+.post-tools { min-width: 0; padding: 24px; overflow-y: auto; display: flex; flex-direction: column; border-left: 1px solid var(--line); }
+.post-tools > * { flex-shrink: 0; }
+.post-header, .post-line, .post-actions, .post-options, .post-art { display: flex; align-items: center; justify-content: space-between; }
+.post-header h2 { font-size: calc(19px * var(--ui-scale)); font-weight: 650; }
+.post-header button { width: 31px; height: 31px; font-size: 20px; color: var(--text-2); border-radius: 50%; }
+.post-header button:hover { background: var(--ink-a2); }
+.post-song { margin: 6px 0 20px; color: var(--text-2); text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
+.post-options { padding: 4px; border-radius: 11px; background: var(--bg-tint); margin-bottom: 22px; }
+.post-options button { height: 32px; flex: 1; border-radius: 8px; }
+.post-options button[aria-pressed=true] { background: var(--panel); box-shadow: 0 2px 4px #0002; color: var(--accent-lo); font-weight: 650; }
+.postcard textarea {
+  display: block; resize: none; margin: 8px 0; width: 100%; padding: 10px; font: inherit;
+  line-height: 1.6; color: inherit; background: var(--bg); border-radius: 10px; border: 1px solid var(--line-strong);
+}
+.postcard :is(input,button,textarea):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.post-line button { color: var(--accent-lo); }
+.post-line, .post-actions span, .post-note { color: var(--text-2); font-size: calc(12px * var(--ui-scale)); }
+.post-art { gap: 9px; justify-content: flex-start; margin-top: 20px; }
+.post-art input { accent-color: var(--accent); width: 16px; height: 16px; }
+.post-note { margin: 10px 0 18px; line-height: 1.5; }
+.post-actions { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--line); }
+.post-actions .btn { min-width: 114px; justify-content: center; }
+@media (max-height: 670px) {
+  .post-tools { padding: 15px 21px; }
+  .post-song,.post-options { margin-bottom: 12px; }
+  .post-art { margin-top: 12px; }
+  .postcard textarea { height: 86px; }
+}

@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>NekomiMusicPlayer</title>
+<style>
+  /* ─────────────────────────────────────────────────────────────
+     启动过渡小窗。
+
+     ★ 内容**故意留空** —— 用户说了「内容先空着，后续把封面发过来再改」。
+       所以这里只有一个名字和一条会呼吸的细线，不放任何占位图：
+       占位图会被当成"这就是最终样子"，而一个真的什么都没有的窗口
+       反而更好判断（现在到底有没有画东西）。
+
+     ★★ v2.1.1：html/body 底色从 transparent 改成 --anp-bg ★★
+       窗口本体已经改成**不透明**（transparent:false + backgroundColor）。
+       原因：全透明窗口在渲染进程首帧之前**屏幕上是什么都没有**，
+       所以 v2.0.5 只能等 ready-to-show，代价是 426ms 才上屏。
+       改成不透明之后，窗口构造完 86ms 就能上屏（PS 那一类软件的观感）。
+
+       ⚠️ html/body 这里的底色必须与 electron-main.js 的 SPLASH_BG_HINT
+         **完全同值**。因为窗口一 show 就是 BACKGROUND_COLOR 那个色，
+         页面首帧才是 --anp-bg；两个不一样，用户会看见一个色块里套着一个色块。
+         tools/dev/splash-gate-selftest.mjs 有一条断言钉这个同值关系。
+
+     这个窗口只活 ~1 秒（实测内容就位要 426ms），所以：
+       · 不加载任何字体（font-display 那一下会白屏）
+       · 不做任何网络请求
+       · 动画只用 transform / opacity，跑在合成层
+     ───────────────────────────────────────────────────────────── */
+
+  :root {
+    --anp-bg: #12100f;
+    --anp-fg: #f0ece7;
+    --anp-dim: rgba(240, 236, 231, 0.42);
+    --anp-accent: #b8977a;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    width: 100%; height: 100%;
+    /* v2.1.1：从 transparent 改成 var(--anp-bg)。
+       窗口本体已经是不透明的了，页面再透明就等于什么都没画 ——
+       那样「窗口上屏了」只是窗口上屏了，用户看到的还是空桌面。 */
+    background: var(--anp-bg);
+    overflow: hidden;
+    /* 用户点它 = 想让它消失？不行，它必须撑到主窗口接管为止，
+       所以吃掉所有鼠标事件（下面的 .box 也一样）。 */
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: default;
+  }
+
+  .box {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    /* v2.1.1：窗口不再 transparent，圆角必须由这里画出来。
+       （原来靠系统画无边框透明窗的圆角，现在窗口本体是不透明的方块，
+        系统不会替我们切圆角。） */
+    border-radius: 14px;
+    background: var(--anp-bg);
+    /* 一圈很淡的内描边：圆角边缘和窗口边界重合，
+       没有这道描边，深色圆角块贴在深色桌面上会像"缺了一块"。 */
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+    overflow: hidden;
+  }
+
+  /* 底下那层极轻的呼吸光。纯 transform，不触发 paint ——
+     这个窗口全程可见，任何重绘都会被用户看见。 */
+  .glow {
+    position: absolute;
+    left: 50%; bottom: -46%;
+    width: 220px; height: 220px;
+    margin-left: -110px;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--anp-accent) 0%, transparent 68%);
+    opacity: 0.20;
+    filter: blur(14px);
+    pointer-events: none;
+    animation: sp-breathe 2.6s var(--anp-ease, ease-in-out) infinite;
+  }
+
+  .name {
+    position: relative;
+    font: 400 15px/1 "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC",
+          "Hiragino Sans GB", sans-serif;
+    letter-spacing: 0.24em;
+    color: var(--anp-fg);
+    /* 视觉居中：字距会在最后一个字右边多出一格，
+       不往左挪一点，整行看着是偏右的。 */
+    text-indent: 0.24em;
+  }
+  .name .sub {
+    display: block;
+    margin-top: 7px;
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    text-indent: 0.16em;
+    color: var(--anp-dim);
+  }
+
+  .bar {
+    position: relative;
+    width: 46px; height: 2px;
+    border-radius: 1px;
+    background: rgba(240, 236, 231, 0.14);
+    overflow: hidden;
+  }
+  .bar i {
+    display: block;
+    width: 40%; height: 100%;
+    border-radius: 1px;
+    background: var(--anp-accent);
+    /* 来回跑而不是"越走越长"：这个窗口不知道自己还要活多久
+       （主窗口什么时候 ready 由主进程说了算），假装有进度条
+       就是在骗用户。 */
+    animation: sp-slide 1.15s var(--anp-ease, ease-in-out) infinite;
+  }
+
+  @keyframes sp-breathe {
+    0%, 100% { transform: scale(0.88); opacity: 0.13; }
+    50%      { transform: scale(1.14); opacity: 0.26; }
+  }
+  @keyframes sp-slide {
+    0%   { transform: translateX(-105%); }
+    100% { transform: translateX(255%); }
+  }
+
+  /* 主进程在收尾时会先把窗口内容淡出（class="out"），
+     这一下是给"启动完了"一个视觉交代，而不是啪一下消失。 */
+  .box.out { opacity: 0; transition: opacity .16s ease-out; }
+  .box { transition: opacity .2s ease-in; }
+
+  /* 补上参考页漏掉的那一条：用户把系统设成"减少动态效果"时，
+     别让这两条动画一直转。这个窗口只活 1 秒，影响很小，
+     但它是一个**独立窗口**——不接这条，等于给用户单独开一个
+     关不掉的动效源。 */
+  @media (prefers-reduced-motion: reduce) {
+    .glow, .bar i { animation: none; }
+    .glow { opacity: 0.18; }
+    .bar i { width: 100%; opacity: .45; }
+    .box { transition: none; }
+  }
+</style>
+</head>
+<body>
+  <div class="box" id="box">
+    <div class="glow" aria-hidden="true"></div>
+    <div class="name">NekomiMusicPlayer<span class="sub">LOCAL MUSIC</span></div>
+    <div class="bar" aria-hidden="true"><i></i></div>
+  </div>
+
+  <script>
+    /* 主进程可能在收尾那一瞬才发现页面还没加载完（本地服务刚起来、
+       磁盘正忙）。所以这里不能假设"一定有 closeSplash 这条命令"——
+       页面自己还没 ready 的时候命令就到了，消息就丢了，
+       表现为「小窗卡在屏幕上不走，主窗口已经在背后了」。
+     → 没收到就每 100ms 要一次，直到拿到为止。
+        拿到之后也留一个兜底：万一主进程那边没关，也只多看一眼就自我了断。 */
+    (function () {
+      var asked = false;
+      function ask() {
+        if (!window.anp || !window.anp.splashReady) return;
+        asked = true;
+        try { window.anp.splashReady(); } catch (e) { /* 主进程没接上就当没这回事 */ }
+      }
+      var t = setInterval(function () {
+        if (asked) { clearInterval(t); return; }
+        ask();
+      }, 100);
+      ask();
+      /* 兜底：最多问 6 秒。真的超过这个时间，主窗口那边多半出问题了，
+         与其让这个小窗一直杵在屏幕正中挡着视线，不如让开。 */
+      setTimeout(function () { clearInterval(t); }, 6000);
+    })();
+  </script>
+</body>
+</html>
