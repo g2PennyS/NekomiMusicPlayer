@@ -15,6 +15,8 @@
 
 发行文件未签名。可用 PowerShell 运行 `Get-FileHash .\NekomiMusicPlayer-0.1.0-win-x64.zip -Algorithm SHA256`，与同一版本的 `SHA256SUMS.txt` 比对。
 
+桌宠和迷你窗都才刚起步，功能和交互还不完善，当前版本仅供体验。
+
 ## 值得一试
 
 - 按 **Ctrl+Shift+M** 切换简洁模式。左侧保留封面、当前歌词和播放控件，右侧切换歌曲、喜欢、最近和歌单。再次打开会记住你的选择。
